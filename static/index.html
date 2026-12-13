@@ -1,0 +1,1578 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111318">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Film">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/static/icon.png">
+<title>Filmsamling</title>
+<style>
+  :root {
+    --bg: #111318; --card: #1b1e26; --line: #2a2e39; --text: #eceef3; --dim: #9aa1b1;
+    --accent: #e8b04a; --ok: #3fb97a; --no: #e0605e;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 16px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+         padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+  header { padding: calc(14px + env(safe-area-inset-top)) 16px 10px; display: flex;
+           align-items: baseline; justify-content: space-between; }
+  header h1 { margin: 0; font-size: 22px; }
+  header small { color: var(--dim); }
+  main { padding: 0 16px; }
+  .view { display: none; } .view.active { display: block; }
+  input, select, textarea, button { font: inherit; color: inherit; }
+  input, select, textarea { width: 100%; background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 12px; }
+  textarea { min-height: 70px; }
+  button { background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+           padding: 12px 14px; cursor: pointer; }
+  button.primary { background: var(--accent); color: #1a1406; border: 0; font-weight: 600; }
+  button.danger { color: var(--no); }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .row > * { flex: 1; }
+  .row > .shrink { flex: 0 0 auto; }
+  .stack > * + * { margin-top: 10px; }
+  label { display: block; color: var(--dim); font-size: 13px; margin: 10px 0 4px; }
+  .big-btn { width: 100%; padding: 18px; font-size: 18px; }
+
+  .verdict { margin-top: 14px; border-radius: 16px; padding: 18px; text-align: center;
+             font-size: 20px; font-weight: 700; }
+  .verdict.ok { background: rgba(63,185,122,.15); color: var(--ok); border: 1px solid var(--ok); }
+  .verdict.order { background: rgba(232,176,74,.13); color: var(--accent); border: 1px solid var(--accent); }
+  .verdict.no { background: rgba(224,96,94,.12); color: var(--no); border: 1px solid var(--no); }
+  .verdict small { display: block; font-weight: 400; color: var(--dim); font-size: 14px; margin-top: 4px; }
+
+  .list { margin-top: 12px; }
+  .film { display: flex; gap: 12px; padding: 10px; background: var(--card); border-radius: 14px;
+          margin-bottom: 8px; cursor: pointer; align-items: center; }
+  .film img, .film .noimg { width: 52px; height: 78px; object-fit: cover; border-radius: 8px;
+          background: var(--line); flex: 0 0 auto; }
+  .film .t { font-weight: 600; }
+  .film .s { color: var(--dim); font-size: 14px; }
+  .tag { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 99px;
+         border: 1px solid var(--line); color: var(--dim); margin-right: 4px; }
+  .seg { display: flex; gap: 6px; margin-bottom: 10px; }
+  .seg button { flex: 1; }
+  .seg button.on { background: var(--accent); color: #1a1406; border-color: var(--accent); font-weight: 600; }
+  .tag.hi { color: var(--no); border-color: var(--no); }
+  .tag.late { color: var(--no); border-color: var(--no); }
+  .btnlink { display: block; text-align: center; background: #f5c518; color: #000; font-weight: 700;
+             border-radius: 12px; padding: 12px 14px; text-decoration: none; }
+  .fmt { display: inline-block; font-size: 13px; font-weight: 700; padding: 3px 10px; border-radius: 6px;
+         background: #2b5fd9; color: #fff; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; margin: 0; color: var(--text); font-size: 14px;
+          background: var(--card); border: 1px solid var(--line); border-radius: 99px; padding: 8px 12px; }
+  .chip input { width: auto; margin: 0; }
+  .lbl-logo { display: inline-flex; align-items: center; height: 22px; padding: 2px 6px; margin-right: 4px; vertical-align: middle;
+              background: #fff; border-radius: 6px; }
+  .lbl-logo img, .film .lbl-logo img { width: auto; height: auto; max-height: 18px; max-width: 80px; display: block;
+              background: none; border-radius: 0; object-fit: contain; flex: none; }
+  .lbl-logo.big { height: 34px; padding: 4px 8px; } .lbl-logo.big img { max-height: 26px !important; max-width: 130px !important; }
+  .suggest { display: none; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .suggest .chip { padding: 7px 11px; cursor: pointer; }
+  .suggest .chip.star { border-color: var(--accent); color: var(--accent); }
+  .suggest .chip .s { color: var(--dim); font-size: 12px; margin-left: 2px; }
+  .suggest .chip.clear { color: var(--dim); }
+  .tag.lbl { color: var(--accent); border-color: var(--accent); }
+  .tag.seen { color: var(--ok); border-color: var(--ok); }
+  .empty { color: var(--dim); text-align: center; padding: 30px 0; }
+
+  nav { position: fixed; bottom: 0; left: 0; right: 0; display: flex; background: #0c0e12;
+        border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
+  nav button { flex: 1; background: none; border: 0; border-radius: 0; padding: 10px 0 12px;
+               color: var(--dim); font-size: 12px; }
+  nav button span { display: block; font-size: 22px; line-height: 1.2; }
+  nav button.active { color: var(--accent); }
+
+  dialog { width: min(560px, 100%); max-height: 92vh; margin: auto auto 0; border: 0; padding: 0;
+           background: var(--bg); color: var(--text); border-radius: 20px 20px 0 0; }
+  dialog { position: fixed; }
+  .dlg-x { position: absolute; top: 10px; right: 10px; z-index: 5; width: 40px; height: 40px; padding: 0;
+           border-radius: 50%; font-size: 18px; line-height: 1; background: rgba(27,30,38,.92);
+           border: 1px solid var(--line); box-shadow: 0 2px 8px rgba(0,0,0,.35); }
+  .sheet > h2:first-child, .sheet .detail-top { padding-right: 44px; }
+  dialog::backdrop { background: rgba(0,0,0,.6); }
+  .sheet { padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); overflow: auto; max-height: 92vh; }
+  /* Web-app på hjemmeskærmen: hold vinduet under urets/batteriets bjælke */
+  dialog, .sheet { max-height: calc(100vh - env(safe-area-inset-top) - 16px); }
+  @supports (height: 100dvh) { dialog, .sheet { max-height: calc(100dvh - env(safe-area-inset-top) - 16px); } }
+  #cfm, #cfm .sheet { max-height: none; }
+  .detail-top { display: flex; gap: 14px; }
+  .detail-top img { width: 110px; border-radius: 10px; }
+  .stars button { background: none; border: 0; font-size: 28px; padding: 0 2px; color: var(--line); }
+  .stars button.on { color: var(--accent); }
+  .pick { text-align: center; }
+  .pick img { width: 60%; max-width: 240px; border-radius: 14px; margin: 14px 0 8px; }
+  .muted { color: var(--dim); font-size: 14px; }
+  .spinner { color: var(--dim); text-align: center; padding: 14px; }
+  .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: 96px; background: var(--card);
+           border: 1px solid var(--line); padding: 10px 16px; border-radius: 99px; display: none; z-index: 10; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🎬 Filmsamling</h1>
+  <div class="row shrink" style="flex:0 0 auto;gap:10px"><small id="stats"></small>
+    <button class="shrink" style="padding:6px 10px" onclick="openSettings()">⚙️</button></div>
+</header>
+
+<main>
+  <!-- HAR JEG DEN? -->
+  <section class="view active" id="v-check">
+    <div class="stack">
+      <button class="primary big-btn" onclick="scanFor('check')">📷 Scan stregkode</button>
+      <div class="row">
+        <input id="check-q" placeholder="…eller skriv titel / stregkode" enterkeyhint="search"
+               onkeydown="if(event.key==='Enter')doCheck()">
+        <button class="shrink" onclick="doCheck()">Tjek</button>
+      </div>
+    </div>
+    <div id="check-result"></div>
+  </section>
+
+  <!-- SAMLING -->
+  <section class="view" id="v-list">
+    <input id="list-q" placeholder="Søg titel, instruktør, skuespiller…" oninput="debounceList()">
+    <div class="row" style="margin-top:8px">
+      <select id="f-format" onchange="loadList()"><option value="">Alle formater</option></select>
+      <select id="f-seen" onchange="loadList()">
+        <option value="">Set + ikke set</option><option value="0">Ikke set</option><option value="1">Set</option>
+        <option value="noformat">Mangler format</option><option value="missing">Mangler info (TMDB)</option>
+      </select>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <select id="f-genre" onchange="loadList()"><option value="">Alle genrer</option></select>
+      <select id="f-loc" onchange="loadList()"><option value="">Alle placeringer</option></select>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <select id="f-label" onchange="loadList()"><option value="">Alle udgivere</option></select>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <select id="f-sort" onchange="loadList()">
+        <option value="title">A–Å</option><option value="added">Nyeste først</option>
+        <option value="year">Årstal</option><option value="rating">Bedømmelse</option>
+      </select>
+      <button class="shrink" onclick="openPlace()">📍 Placér</button>
+    </div>
+    <div class="list" id="list"></div>
+  </section>
+
+  <!-- BESTILT / ØNSKELISTE -->
+  <section class="view" id="v-lists">
+    <div class="seg">
+      <button id="seg-ordered" class="on" onclick="setListType('ordered')">📦 Bestilt</button>
+      <button id="seg-wish" onclick="setListType('wish')">⭐ Ønsker</button>
+      <button id="seg-upgrade" onclick="setListType('upgrade')">⬆️ Opgradér</button>
+      <button id="seg-sale" onclick="setListType('sale')">💰 Salg</button>
+    </div>
+    <div class="seg" id="sale-filter" style="display:none">
+      <button data-s="forsale" class="on" onclick="setSale('forsale')">Til salg</button>
+      <button data-s="sold" onclick="setSale('sold')">Solgt</button>
+      <button data-s="orders" onclick="setSale('orders')">📦 Ordrer</button>
+    </div>
+    <div id="sale-summary" class="muted" style="display:none;margin-bottom:8px"></div>
+    <div class="seg" id="upg-filter" style="display:none">
+      <button data-u="" class="on" onclick="setUpg('')">DVD + Blu-ray</button>
+      <button data-u="dvd" onclick="setUpg('dvd')">Kun DVD</button>
+      <button data-u="hidden" onclick="setUpg('hidden')">🚫 Fravalgt</button>
+      <button data-u="radar" onclick="setUpg('radar')">📡 Nyt i 4K</button>
+    </div>
+    <input id="lists-q" placeholder="Søg i listen…" oninput="debounceLists()">
+    <div class="list" id="lists"></div>
+    <button id="lists-add" style="width:100%;margin-top:6px" onclick="addTo(listType)">➕ Tilføj til listen</button>
+  </section>
+
+  <!-- TILFØJ -->
+  <section class="view" id="v-add">
+    <div class="seg">
+      <button data-s="owned" class="on" onclick="setAddStatus('owned')">🎞️ Samling</button>
+      <button data-s="ordered" onclick="setAddStatus('ordered')">📦 Bestilt</button>
+      <button data-s="wish" onclick="setAddStatus('wish')">⭐ Ønske</button>
+    </div>
+    <div class="stack">
+      <button class="primary big-btn" onclick="scanFor('add')">📷 Scan stregkode på ny film</button>
+      <div class="row">
+        <input id="add-q" placeholder="Søg titel (evt. 'Alien (1979)')" enterkeyhint="search"
+               onkeydown="if(event.key==='Enter')tmdbSearch()">
+        <button class="shrink" onclick="tmdbSearch()">Søg</button>
+      </div>
+      <div id="add-barcode" class="muted"></div>
+    </div>
+    <div class="list" id="add-results"></div>
+    <button style="width:100%;margin-top:6px" onclick="openEditor({title: q('#add-q').value, barcode: pendingBarcode})">
+      ✏️ Tilføj manuelt uden opslag</button>
+  </section>
+
+  <!-- VÆLG FILM -->
+  <section class="view" id="v-pick">
+    <label style="margin-top:0">✨ Hvad er du i humør til?</label>
+    <textarea id="mood-q" placeholder="f.eks. “noget mørkt og japansk under 2 timer, som jeg ikke har set” eller “en sjov 80'er film til fredag”"></textarea>
+    <button class="primary big-btn" style="margin-top:8px" onclick="askMood()">✨ Find film til mig</button>
+    <div id="mood-res" class="list"></div>
+    <label style="margin-top:22px">🎲 Eller lad tilfældet vælge</label>
+    <div class="row">
+      <select id="p-seen"><option value="0">Ikke set</option><option value="">Alle</option><option value="1">Set før</option></select>
+      <select id="p-time">
+        <option value="">Ingen tidsgrænse</option><option value="100">Under 1t 40m</option>
+        <option value="120">Under 2 timer</option><option value="150">Under 2t 30m</option>
+      </select>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <select id="p-genre"><option value="">Alle genrer</option></select>
+      <select id="p-format"><option value="">Alle formater</option></select>
+    </div>
+    <button class="primary big-btn" style="margin-top:12px" onclick="pick()">🎲 Vælg en film til i aften</button>
+    <div id="pick-result" class="pick"></div>
+  </section>
+</main>
+
+<nav>
+  <button class="active" data-v="check"><span>🔍</span>Har jeg den?</button>
+  <button data-v="list"><span>🎞️</span>Samling</button>
+  <button data-v="lists"><span>📋</span>Lister</button>
+  <button data-v="add"><span>➕</span>Tilføj</button>
+  <button data-v="pick"><span>🎲</span>Vælg film</button>
+</nav>
+
+<input type="file" id="cam" accept="image/*" capture="environment" hidden>
+<div id="live" style="display:none;position:fixed;inset:0;background:#000;z-index:20">
+  <video id="live-video" playsinline muted style="width:100%;height:100%;object-fit:cover"></video>
+  <div style="position:absolute;left:10%;right:10%;top:38%;height:22%;border:3px solid var(--accent);border-radius:16px;box-shadow:0 0 0 9999px rgba(0,0,0,.45)"></div>
+  <div id="live-msg" style="position:absolute;top:calc(20px + env(safe-area-inset-top));left:0;right:0;text-align:center;color:#fff">Hold stregkoden inden for rammen</div>
+  <div class="row" style="position:absolute;left:16px;right:16px;bottom:calc(24px + env(safe-area-inset-bottom))">
+    <button onclick="photoInstead()">📷 Tag billede i stedet</button>
+    <button class="primary" onclick="stopLive(true)">Luk</button>
+  </div>
+</div>
+<dialog id="dlg"><button class="dlg-x" type="button" aria-label="Luk" onclick="q('#dlg').close()">✕</button><div class="sheet" id="dlg-body"></div></dialog>
+<dialog id="cfm" style="margin:auto;border-radius:18px;max-width:340px;padding:0">
+  <div class="sheet"><p id="cfm-text" style="margin:4px 0 16px;font-size:17px"></p>
+  <div class="row"><button id="cfm-no">Annuller</button><button class="danger" id="cfm-ok" style="font-weight:600">Slet</button></div></div>
+</dialog>
+<div class="toast" id="toast"></div>
+
+<script src="/static/vendor/zxing.min.js"></script>
+<script>
+const q = s => document.querySelector(s);
+// Spørg før noget slettes (eget vindue, så det virker ens på alle telefoner)
+function askConfirm(text, okLabel = 'Slet') {
+  return new Promise(resolve => {
+    const d = q('#cfm');
+    q('#cfm-text').textContent = text; q('#cfm-ok').textContent = okLabel;
+    const done = v => { d.close(); resolve(v); };
+    q('#cfm-ok').onclick = () => done(true);
+    q('#cfm-no').onclick = () => done(false);
+    d.onclick = e => { if (e.target === d) done(false); };
+    d.oncancel = () => resolve(false);
+    d.showModal();
+  });
+}
+const esc = s => (s ?? '').toString().replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let META = {formats: [], genres: []};
+let pendingBarcode = '';
+
+async function api(url, opts = {}) {
+  const r = await fetch(url, {headers: {'Content-Type': 'application/json'}, ...opts});
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || r.statusText);
+  return data;
+}
+function toast(msg) {
+  const t = q('#toast'); t.textContent = msg; t.style.display = 'block';
+  clearTimeout(t._h); t._h = setTimeout(() => t.style.display = 'none', 2200);
+}
+
+// ---------- navigation ----------
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => show(b.dataset.v));
+function show(v) {
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b.dataset.v === v));
+  document.querySelectorAll('.view').forEach(s => s.classList.toggle('active', s.id === 'v-' + v));
+  if (v === 'list') loadList();
+  if (v === 'lists') loadLists();
+  window.scrollTo(0, 0);
+}
+
+// ---------- meta ----------
+let LOCS = [];
+async function loadLocations() {
+  const r = await api('/api/locations'); LOCS = r.locations.map(l => l.name);
+  const sel = q('#f-loc'), cur = sel.value;
+  sel.innerHTML = '<option value="">Alle placeringer</option>' +
+    r.locations.map(l => `<option value="${esc(l.name)}">📍 ${esc(l.name)} (${l.n})</option>`).join('') +
+    `<option value="-">Uden placering (${r.missing})</option>`;
+  sel.value = cur;
+}
+async function loadMeta() {
+  loadLocations();
+  META = await api('/api/meta');
+  q('#stats').textContent = `${META.total} film · ${META.ordered} bestilt · ${META.wish} ønsker`;
+  q('#seg-ordered').textContent = `📦 Bestilt (${META.ordered})`;
+  q('#seg-wish').textContent = `⭐ Ønsker (${META.wish})`;
+  for (const id of ['#f-format', '#p-format']) fillSelect(q(id), META.formats, 'Alle formater');
+  for (const id of ['#f-genre', '#p-genre']) fillSelect(q(id), META.genres, 'Alle genrer');
+  const ls = q('#f-label'), cur = ls.value, sp = META.labels.filter(l => l.special), other = META.labels.filter(l => !l.special);
+  ls.innerHTML = '<option value="">Alle udgivere</option>' +
+    `<option value="*special*">⭐ Alle specialudgivere (${sp.reduce((a, l) => a + l.n, 0)})</option>` +
+    `<optgroup label="Specialudgivere">${sp.map(l => `<option value="${esc(l.name)}">${esc(l.name)} (${l.n})</option>`).join('')}</optgroup>` +
+    `<optgroup label="Andre udgivere">${other.map(l => `<option value="${esc(l.name)}">${esc(l.name)} (${l.n})</option>`).join('')}</optgroup>` +
+    '<option value="-">Uden udgiver</option>';
+  ls.value = cur;
+}
+function fillSelect(sel, items, first) {
+  const cur = sel.value;
+  sel.innerHTML = `<option value="">${first}</option>` + items.map(x => `<option>${esc(x)}</option>`).join('');
+  sel.value = cur;
+}
+
+// ---------- stregkode via foto (virker også uden https) ----------
+let scanTarget = 'check';
+let liveReader = null;
+function scanFor(target) {
+  scanTarget = target;
+  // Livekamera kræver https (f.eks. via Tailscale). Over http bruges billede.
+  if (window.isSecureContext && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) startLive();
+  else { q('#cam').value = ''; q('#cam').click(); }
+}
+function photoInstead() { stopLive(); q('#cam').value = ''; q('#cam').click(); }
+async function startLive() {
+  q('#live').style.display = 'block';
+  q('#live-msg').textContent = scanTarget === 'place' ? `📍 Placerer i: ${placeLoc}` : scanTarget === 'sale' ? '💰 Scan filmen, du vil sælge' : scanTarget === 'track' ? '📦 Scan stregkoden på DAO-labelen' : 'Hold stregkoden inden for rammen';
+  const hints = new Map();
+  hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, [...(scanTarget === 'track' ? [ZXing.BarcodeFormat.CODE_128] : []), ZXing.BarcodeFormat.EAN_13, ZXing.BarcodeFormat.EAN_8,
+    ZXing.BarcodeFormat.UPC_A, ZXing.BarcodeFormat.UPC_E]);
+  liveReader = new ZXing.BrowserMultiFormatReader(hints, 250);
+  try {
+    await liveReader.decodeFromConstraints(
+      {video: {facingMode: 'environment', width: {ideal: 1280}, height: {ideal: 720}}},
+      q('#live-video'),
+      (result) => { if (result) { const code = result.getText(); if (navigator.vibrate) navigator.vibrate(80); stopLive(); gotCode(code); } });
+  } catch (e) {
+    stopLive(); toast('Kameraet kunne ikke åbnes – tager billede i stedet');
+    q('#cam').value = ''; q('#cam').click();
+  }
+}
+function stopLive(user) {
+  if (liveReader) { try { liveReader.reset(); } catch (_) {} liveReader = null; }
+  q('#live').style.display = 'none';
+  if (user && scanTarget === 'place') { scanTarget = 'check'; loadLocations(); if (q('#v-list').classList.contains('active')) loadList(); }
+}
+let placeLoc = '';
+function openPlace() {
+  q('#dlg-body').innerHTML = `<h2 style="margin-top:0">📍 Placér film</h2>
+    <p class="muted">Skriv hvor filmene står, og scan dem én efter én. Kameraet bliver ved, til du trykker Luk.</p>
+    <label>Placering</label><input id="pl-loc" list="pl-locs" value="${esc(placeLoc)}" placeholder="f.eks. Reol 2 · Hylde 3">
+    <datalist id="pl-locs">${LOCS.map(l => `<option value="${esc(l)}">`).join('')}</datalist>
+    <div id="pl-log" class="muted" style="margin-top:10px"></div>
+    <div class="row" style="margin-top:12px"><button class="primary" id="pl-go">📷 Start scanning</button>
+      <button onclick="q('#dlg').close()">Luk</button></div>`;
+  q('#pl-go').onclick = () => {
+    placeLoc = q('#pl-loc').value.trim();
+    if (!placeLoc) { toast('Skriv en placering først'); return; }
+    q('#dlg').close(); scanFor('place');
+  };
+  q('#dlg').showModal();
+}
+async function placeCode(code) {
+  try {
+    const r = await api('/api/place', {method: 'POST', body: JSON.stringify({barcode: code, location: placeLoc})});
+    toast(`✓ ${r.placed.join(', ')} → ${placeLoc}`);
+  } catch (e) { toast('⚠️ ' + e.message); }
+  setTimeout(() => scanFor('place'), 1200);   // fortsæt med næste film
+}
+function gotCode(code) {
+  if (scanTarget === 'place') { placeCode(code); return; }
+  if (scanTarget === 'sale') { sellByCode(code); return; }
+  if (scanTarget === 'track') { scanTarget = 'check'; orderShip(trackNo, code); return; }
+  if (scanTarget === 'check') { q('#check-q').value = code; doCheck(); }
+  else handleAddBarcode(code);
+}
+q('#cam').onchange = async e => {
+  const file = e.target.files[0]; if (!file) return;
+  toast('Læser stregkode…');
+  const code = await decodeBarcode(file);
+  if (!code) { toast('Kunne ikke læse stregkoden – prøv igen tættere på'); return; }
+  gotCode(code);
+};
+async function decodeBarcode(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    if ('BarcodeDetector' in window) {
+      try {
+        const det = new BarcodeDetector({formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e']});
+        const bmp = await createImageBitmap(file);
+        const res = await det.detect(bmp);
+        if (res.length) return res[0].rawValue;
+      } catch (_) {}
+    }
+    const hints = new Map();
+    hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, [...(scanTarget === 'track' ? [ZXing.BarcodeFormat.CODE_128] : []), ZXing.BarcodeFormat.EAN_13, ZXing.BarcodeFormat.EAN_8,
+      ZXing.BarcodeFormat.UPC_A, ZXing.BarcodeFormat.UPC_E]);
+    hints.set(ZXing.DecodeHintType.TRY_HARDER, true);
+    const reader = new ZXing.BrowserMultiFormatReader(hints);
+    // Store telefonbilleder skaleres ned først - det gør afkodningen hurtigere og mere stabil
+    const img = await new Promise((ok, err) => { const i = new Image(); i.onload = () => ok(i); i.onerror = err; i.src = url; });
+    const scale = Math.min(1, 1400 / Math.max(img.width, img.height));
+    const c = document.createElement('canvas');
+    c.width = img.width * scale; c.height = img.height * scale;
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    const res = await reader.decodeFromImageUrl(c.toDataURL('image/jpeg', .9));
+    return res.getText();
+  } catch (_) { return null; }
+  finally { URL.revokeObjectURL(url); }
+}
+
+// ---------- har jeg den? ----------
+async function doCheck() {
+  const v = q('#check-q').value.trim(); if (!v) return;
+  const box = q('#check-result');
+  box.innerHTML = '<div class="spinner">Tjekker…</div>';
+  try {
+    const r = await api('/api/check?q=' + encodeURIComponent(v));
+    const guess = r.guess ? `<small>Stregkoden ligner: “${esc(r.guess)}”</small>` : '';
+    if (r.state === 'sold') {
+      const m = r.matches.find(x => x.status === 'sold');
+      box.innerHTML = `<div class="verdict no">↩︎ Du har solgt den<small>${esc(m.format || '')}${m.sold_at ? ' · solgt ' + fmtDate(m.sold_at) : ''}</small>${guess}</div>
+        <div class="list">${r.matches.map(filmRow).join('')}</div>`;
+      bindRows(box, r.matches); return;
+    }
+    if (r.state === 'ordered' || r.state === 'wish') {
+      const m = r.matches.find(x => x.status === r.state);
+      const info = r.state === 'ordered'
+        ? [m.supplier, m.expected ? 'forventet ' + fmtDate(m.expected) : '', m.format].filter(Boolean).join(' · ')
+        : [m.format ? 'ønsket som ' + m.format : '', m.price ? 'maks ' + m.price + ' kr' : ''].filter(Boolean).join(' · ');
+      box.innerHTML = `<div class="verdict ${r.state === 'ordered' ? 'order' : 'ok'}">
+        ${r.state === 'ordered' ? '📦 Du har allerede bestilt den' : '⭐ Den står på din ønskeliste – slå til!'}
+        <small>${esc(info)}</small>${guess}</div>
+        <div class="list">${r.matches.map(filmRow).join('')}</div>`;
+    } else if (r.owned) {
+      const fmts = [...new Set(r.matches.filter(m => (m.status || 'owned') === 'owned').map(m => m.format).filter(Boolean))].join(', ');
+      const hits = Object.entries(r.box_hits || {});
+      const boxNote = hits.length ? `<small>📦 I boksen: ${hits.map(([bid, t]) => esc(r.matches.find(m => String(m.id) === bid)?.title || '') + ' – ' + esc(t.join(', '))).join('<br>')}</small>` : '';
+      box.innerHTML = `<div class="verdict ok">✅ Du har den${r.by === 'title' && r.matches.length > 1 ? ' (måske)' : ''}${r.for_sale ? '<small>💰 Den står til salg</small>' : ''}${boxNote}
+        <small>${esc([fmts, r.by === 'title' ? 'fundet på titel – tjek listen' : ''].filter(Boolean).join(' · '))}</small>${guess}</div>
+        <button style="width:100%;margin-top:8px" onclick="sellByCode(q('#check-q').value.trim())">💰 ${r.for_sale ? 'Ret salgspris' : 'Sælg den'}</button>
+        <div class="list">${r.matches.map(filmRow).join('')}</div>`;
+    } else {
+      box.innerHTML = `<div class="verdict no">❌ Ikke i samlingen${guess}</div>
+        <div class="row" style="margin-top:10px">
+          <button onclick="addFromCheck('owned')">🎞️ Købt</button>
+          <button onclick="addFromCheck('ordered')">📦 Bestilt</button>
+          <button onclick="addFromCheck('wish')">⭐ Ønske</button></div>`;
+    }
+    bindRows(box, r.matches);
+  } catch (e) { box.innerHTML = `<div class="empty">Fejl: ${esc(e.message)}</div>`; }
+}
+async function sellByCode(code) {
+  try {
+    const r = await api('/api/check?q=' + encodeURIComponent(code));
+    const mine = (r.matches || []).filter(m => (m.status || 'owned') === 'owned');
+    if (!mine.length) { toast('Den film er ikke i din samling'); return; }
+    if (mine.length === 1) { openSaleForm(mine[0]); return; }
+    q('#dlg-body').innerHTML = `<h2 style="margin-top:0">💰 Hvilken vil du sælge?</h2>
+      <div class="list">${mine.map(m => `<button style="width:100%;text-align:left;margin-bottom:6px" data-id="${m.id}">
+        ${esc(m.title)} ${m.year ? '(' + m.year + ')' : ''} · ${esc(m.format || '')}${m.for_sale ? ' · 💰 ' + kr(m.sale_price) : ''}</button>`).join('')}</div>
+      <button style="margin-top:8px" onclick="q('#dlg').close()">Annuller</button>`;
+    q('#dlg-body').querySelectorAll('button[data-id]').forEach(b => b.onclick = () =>
+      openSaleForm(mine.find(m => String(m.id) === b.dataset.id)));
+    q('#dlg').showModal();
+  } catch (e) { toast('Fejl: ' + e.message); }
+}
+function openSaleExport() {
+  let st = {}; try { st = JSON.parse(localStorage.getItem('saleExport') || '{}'); } catch (_) {}
+  q('#dlg-body').innerHTML = `<h2 style="margin-top:0">🌐 Salgsside</h2>
+    <p class="muted">Laver en færdig side med covers, stand og priser for alle film til salg. Den kan sendes til folk eller lægges på en hjemmeside senere. Ingen stregkoder, placeringer eller private oplysninger kommer med.</p>
+    <label>Overskrift</label><input id="ex-h" value="${esc(st.h || 'Film til salg')}">
+    <label>Kontakt (vises på siden, fx mail eller telefon)</label><input id="ex-c" value="${esc(st.c || '')}" placeholder="fx Skriv til mig på …">
+    <div class="stack" style="margin-top:12px">
+      <button class="primary" id="ex-view">👀 Se siden</button>
+      <button id="ex-html">⬇️ Hent som HTML-fil (til hjemmeside)</button>
+      <div class="row"><button id="ex-csv">⬇️ CSV (regneark)</button><button id="ex-json">⬇️ JSON (til egen side)</button></div>
+      <button onclick="q('#dlg').close()">Luk</button></div>`;
+  const url = (fmt, view) => { const h = q('#ex-h').value.trim(), c = q('#ex-c').value.trim();
+    try { localStorage.setItem('saleExport', JSON.stringify({h, c})); } catch (_) {}
+    return '/api/sale/export?' + new URLSearchParams({fmt, heading: h, contact: c, ...(view ? {view: 1} : {})}); };
+  q('#ex-view').onclick = () => window.open(url('html', true), '_blank');
+  q('#ex-html').onclick = () => { location.href = url('html'); };
+  q('#ex-csv').onclick = () => { location.href = url('csv'); };
+  q('#ex-json').onclick = () => { location.href = url('json'); };
+  q('#dlg').showModal();
+}
+function addFromCheck(status) {
+  const v = q('#check-q').value.trim();
+  setAddStatus(status || 'owned'); show('add');
+  if (/^\d{8,14}$/.test(v)) handleAddBarcode(v); else { q('#add-q').value = v; tmdbSearch(); }
+}
+
+// ---------- samling ----------
+let listTimer;
+function debounceList() { clearTimeout(listTimer); listTimer = setTimeout(loadList, 250); }
+async function loadList() {
+  const sv = q('#f-seen').value;
+  const p = new URLSearchParams({q: q('#list-q').value, format: q('#f-format').value,
+    seen: ['0', '1'].includes(sv) ? sv : '', genre: q('#f-genre').value, sort: q('#f-sort').value});
+  if (sv === 'missing') p.set('missing', '1');
+  if (q('#f-loc').value) p.set('location', q('#f-loc').value);
+  if (q('#f-label').value) p.set('label', q('#f-label').value);
+  if (sv === 'noformat') p.set('noformat', '1');
+  const films = await api('/api/films?' + p);
+  const box = q('#list');
+  box.innerHTML = films.length ? films.map(filmRow).join('')
+    : `<div class="empty">${META.total ? 'Ingen film matcher' : 'Samlingen er tom – tilføj din første film under ➕'}</div>`;
+  bindRows(box, films);
+}
+function filmRow(f) {
+  const img = f.poster ? `<img loading="lazy" src="${esc(f.poster)}" alt="">` : `<div class="noimg"></div>`;
+  return `<div class="film" data-id="${f.id}">${img}<div>
+    <div class="t">${esc(f.title)}${f.year ? ` <span class="s">(${f.year})</span>` : ''}</div>
+    <div class="s">${esc(f.director || '')}</div>
+    <div style="margin-top:4px">${statusTags(f)}${fmtBadges(f.format, true)}${isSpecial(f.label) || labelLogo(f.label) ? labelBadge(f.label) : ''}
+      ${f.seen ? '<span class="tag seen">Set</span>' : ''}${f.rating ? `<span class="tag">${'★'.repeat(f.rating)}</span>` : ''}</div>
+  </div></div>`;
+}
+function bindRows(box, films) {
+  box.querySelectorAll('.film[data-id]').forEach(el => el.onclick = () => {
+    const f = films.find(x => String(x.id) === el.dataset.id); if (f) openDetail(f);
+  });
+}
+
+const isSpecial = l => !!l && (META.special_labels || []).includes(l);
+const labelSlug = n => (n || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
+const labelLogo = n => (META.label_logos || {})[labelSlug(n)];
+function labelBadge(l, big) {
+  if (!l) return '';
+  const logo = labelLogo(l);
+  if (logo) return `<span class="lbl-logo${big ? ' big' : ''}" title="${esc(l)}"><img src="${esc(logo)}" alt="${esc(l)}"></span>`;
+  return `<span class="tag ${isSpecial(l) ? 'lbl' : ''}">${isSpecial(l) ? '⭐ ' : ''}${esc(l)}</span>`;
+}
+function fmtList(f) { return (f || '').split(',').map(x => x.trim()).filter(Boolean); }
+function fmtBadges(f, small) {
+  return fmtList(f).map(x => `<span class="fmt"${small ? ' style="font-size:11px;padding:2px 8px;margin-right:4px"' : ' style="margin-right:4px"'}>${esc(x)}</span>`).join('');
+}
+function fmtDate(d) { if (!d) return ''; const [y, m, dd] = d.split('-'); return `${+dd}/${+m}`; }
+const PRIO = {1: 'Høj', 2: 'Mellem', 3: 'Lav'};
+function statusTags(f) {
+  if (f.status === 'ordered') {
+    const late = f.expected && f.expected < new Date().toISOString().slice(0, 10);
+    return `<span class="tag">📦 ${esc(f.supplier || 'Bestilt')}</span>` +
+      (f.expected ? `<span class="tag ${late ? 'late' : ''}">${late ? 'Forsinket · ' : ''}${fmtDate(f.expected)}</span>` : '') +
+      (f.price ? `<span class="tag">${f.price} kr</span>` : '');
+  }
+  if (f.status === 'sold') return `<span class="tag">✅ Solgt ${f.sold_at ? fmtDate(f.sold_at) : ''} · ${kr(f.sold_price)}</span>`;
+  if (f.for_sale) return `<span class="tag" style="color:var(--accent);border-color:var(--accent)">💰 ${kr(f.sale_price)}</span>`;
+  if (f.status === 'wish') {
+    const cheap = f.offer_price && (!f.price || f.offer_price <= f.price);
+    return `<span class="tag ${f.priority == 1 ? 'hi' : ''}">⭐ ${PRIO[f.priority] || 'Ønske'}</span>` +
+      (f.price ? `<span class="tag">maks ${f.price} kr</span>` : '') +
+      (f.offer_price ? `<span class="tag" style="${cheap ? 'color:var(--ok);border-color:var(--ok)' : ''}">🛒 fra ${kr(f.offer_price)}</span>` : '');
+  }
+  return '';
+}
+
+// ---------- bestilt / ønskeliste ----------
+let listType = 'ordered', listsTimer;
+let upgMode = '';
+function setListType(t) {
+  listType = t;
+  for (const x of ['ordered', 'wish', 'upgrade', 'sale']) q('#seg-' + x).classList.toggle('on', t === x);
+  q('#upg-filter').style.display = t === 'upgrade' ? '' : 'none';
+  q('#sale-filter').style.display = t === 'sale' ? '' : 'none';
+  q('#sale-summary').style.display = t === 'sale' ? '' : 'none';
+  q('#lists-add').style.display = ['upgrade', 'sale'].includes(t) ? 'none' : '';
+  loadLists();
+}
+function setUpg(m) {
+  upgMode = m;
+  document.querySelectorAll('#upg-filter button').forEach(b => b.classList.toggle('on', b.dataset.u === m));
+  loadLists();
+}
+async function setNoUpgrade(id, val, ev) {
+  if (ev) ev.stopPropagation();
+  const f = await api(`/api/films/${id}`, {method: 'PUT', body: JSON.stringify({no_upgrade: val})});
+  toast(val ? 'Fjernet fra opgraderingslisten' : 'Tilbage på opgraderingslisten');
+  if (q('#dlg').open) openDetail(f);
+  if (q('#v-lists').classList.contains('active')) loadLists();
+}
+function debounceLists() { clearTimeout(listsTimer); listsTimer = setTimeout(loadLists, 250); }
+async function loadLists() {
+  if (listType === 'upgrade') return loadUpgrades();
+  if (listType === 'sale') return loadSale();
+  const p = new URLSearchParams({status: listType, q: q('#lists-q').value,
+    sort: listType === 'ordered' ? 'expected' : 'priority'});
+  const films = await api('/api/films?' + p);
+  const box = q('#lists');
+  box.innerHTML = films.length ? films.map(filmRow).join('')
+    : `<div class="empty">${listType === 'ordered' ? 'Ingen film på vej' : 'Ønskelisten er tom'}</div>`;
+  bindRows(box, films);
+  if (listType === 'wish') loadOffers();
+}
+async function loadRadar() {
+  const films = await api('/api/radar');
+  const box = q('#lists');
+  box.innerHTML = '<p class="muted">Radaren tjekker hver mandag en portion af opgraderingslisten for nye 4K-udgaver på eBay. Tjek altid selv, at det er den rigtige film.</p>' +
+    (films.length ? films.map(f => `<div class="film" data-id="${f.id}" style="display:block">
+      <div class="t">${esc(f.title)} ${f.year ? `<span class="s">(${f.year})</span>` : ''} <span class="s">· du har: ${esc(f.format || '')}</span></div>
+      <a class="s" style="color:var(--accent)" target="_blank" rel="noopener" href="${esc(f.radar.url)}" onclick="event.stopPropagation()">📡 ${esc(f.radar.title)}</a>
+      <div class="s">eBay ${flag(f.radar.market)}${f.radar.price ? ' · ' + kr(f.radar.price) : ''} · fundet ${fmtDate(f.radar.found)}</div>
+      <div class="row" style="margin-top:6px">
+        <button onclick="event.stopPropagation();radarAct(${f.id}, 'wish')">⭐ Ønskeliste</button>
+        <button onclick="event.stopPropagation();radarAct(${f.id}, 'dismiss')">✕ Forkert / ikke interesseret</button></div></div>`).join('')
+      : '<div class="empty">Ingen nye 4K-udgaver fundet endnu</div>');
+  bindRows(box, films);
+}
+async function radarAct(id, action) {
+  if (action === 'dismiss' && !await askConfirm('Fjern fundet fra radaren?', 'Fjern')) return;
+  await api(`/api/films/${id}/radar`, {method: 'POST', body: JSON.stringify({action})});
+  toast(action === 'wish' ? '4K-udgaven er lagt på ønskelisten ⭐' : 'Fjernet fra radaren'); loadRadar(); loadMeta();
+}
+async function loadUpgrades() {
+  if (upgMode === 'radar') { q('#seg-upgrade').textContent = '⬆️ Opgradér'; return loadRadar(); }
+  const p = new URLSearchParams();
+  if (upgMode === 'dvd') p.set('only', 'dvd');
+  if (upgMode === 'hidden') p.set('hidden', '1');
+  let films = await api('/api/upgrades?' + p);
+  const term = q('#lists-q').value.trim().toLowerCase();
+  if (term) films = films.filter(f => (f.title + ' ' + (f.original_title || '') + ' ' + (f.director || '')).toLowerCase().includes(term));
+  q('#seg-upgrade').textContent = upgMode ? '⬆️ Opgradér' : `⬆️ Opgradér (${films.length})`;
+  const box = q('#lists');
+  box.innerHTML = (upgMode === 'hidden'
+      ? '<p class="muted">Film du har fravalgt. Tryk ↩︎ for at sætte dem på listen igen.</p>'
+      : '<p class="muted">Film du kun har på DVD eller Blu-ray – og ikke allerede ejer i 4K. Tryk 🚫 hvis du er tilfreds med din udgave.</p>')
+    + (films.length ? films.map(f => filmRow(f).replace(/<\/div><\/div>$/,
+        `</div><button class="shrink" style="margin-left:auto;padding:8px 10px" onclick="setNoUpgrade(${f.id}, ${upgMode === 'hidden' ? 0 : 1}, event)">${upgMode === 'hidden' ? '↩︎' : '🚫'}</button></div>`)).join('')
+      : '<div class="empty">Ingen film her</div>');
+  bindRows(box, films);
+}
+let saleMode = 'forsale', saleFilms = [];
+const kr = n => (Math.round((n || 0) * 100) / 100).toLocaleString('da-DK') + ' kr';
+function setSale(m) {
+  saleMode = m;
+  document.querySelectorAll('#sale-filter button').forEach(b => b.classList.toggle('on', b.dataset.s === m));
+  loadSale();
+}
+async function loadSale() {
+  if (saleMode === 'orders') return loadOrders();
+  const p = new URLSearchParams({status: saleMode, q: q('#lists-q').value, sort: saleMode === 'sold' ? 'sold' : 'title'});
+  const films = await api('/api/films?' + p); saleFilms = films;
+  const sum = films.reduce((a, f) => a + ((saleMode === 'sold' ? f.sold_price : f.sale_price) || 0), 0);
+  q('#sale-summary').innerHTML = saleMode === 'sold'
+    ? `${films.length} film solgt · i alt <b>${kr(sum)}</b>`
+    : `${films.length} film til salg · samlet <b>${kr(sum)}</b>
+      <button class="primary" style="width:100%;margin-top:8px" onclick="scanFor('sale')">📷 Scan en film, du vil sælge</button>` +
+      (films.length ? ` <div class="row" style="margin-top:8px"><button onclick="copySaleList()">📋 Kopiér liste</button>
+        <button onclick="openSaleExport()">🌐 Salgsside</button></div>` : '');
+  const box = q('#lists');
+  box.innerHTML = films.length ? films.map(f => filmRow(f).replace(/<\/div><\/div>$/, saleMode === 'sold' ? '</div></div>'
+      : `</div><button class="shrink" style="margin-left:auto;padding:8px 10px" onclick="event.stopPropagation();openSold(${f.id})">✅ Solgt</button></div>`)).join('')
+    : `<div class="empty">${saleMode === 'sold' ? 'Intet solgt endnu' : 'Ingen film til salg. Scan en film ovenfor, eller åbn en film og tryk “💰 Sæt til salg”.'}</div>`;
+  bindRows(box, films);
+}
+// ---------- webshop-ordrer ----------
+const OST = {ny: ['⏳', 'Afventer betaling'], meldt: ['💬', 'Kunden har meldt betaling'], betalt: ['💰', 'Betalt – skal sendes'],
+  afsendt: ['📦', 'Sendt'], klar: ['📍', 'Klar til afhentning'], leveret: ['✅', 'Leveret'], annulleret: ['❌', 'Annulleret']};
+let shopOrders = [];
+async function loadOrders(refresh) {
+  const box = q('#lists');
+  q('#sale-summary').innerHTML = '';
+  if (!refresh) box.innerHTML = '<div class="spinner">Henter ordrer…</div>';
+  let r;
+  try { r = await api('/api/shop/orders' + (refresh === false ? '' : '?refresh=1')); }
+  catch (e) { box.innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
+  shopOrders = r.orders;
+  const st = await api('/api/shop/settings');
+  const todo = r.orders.filter(o => ['ny', 'meldt', 'betalt', 'klar'].includes(o.status)).length;
+  q('#sale-summary').innerHTML = !st.enabled
+    ? `Salgssiden på hjemmesiden er ikke slået til endnu. <button style="width:100%;margin-top:8px" class="primary" onclick="openShopSettings()">🛒 Sæt salgssiden op</button>`
+    : `${todo ? `<b>${todo} ${todo === 1 ? 'ordre kræver' : 'ordrer kræver'} handling</b>` : 'Ingen ordrer venter'} ·
+       <a href="${esc(st.url)}/salg/" target="_blank" rel="noopener">se salgssiden ↗</a>
+       ${r.state.error ? `<div style="color:var(--warn);margin-top:4px">⚠️ ${esc(r.state.error)}</div>` : ''}
+       <div class="row" style="margin-top:8px"><button onclick="loadOrders(true)">🔄 Opdatér</button><button onclick="openShopSettings()">⚙️ Indstillinger</button></div>`;
+  box.innerHTML = r.orders.length ? r.orders.map(orderCard).join('') : '<div class="empty">Ingen ordrer endnu.</div>';
+}
+function orderCard(o) {
+  const c = o.customer || {};
+  const pickup = o.shipping.id === 'pickup';
+  const [ic, txt] = (pickup && {ny: ['📍', 'Afhentning – aftal tidspunkt'], klar: ['📍', 'Klar – betales ved afhentning'], leveret: ['✅', 'Afhentet og betalt']}[o.status]) || OST[o.status] || ['', o.status];
+  const addr = [c.name, c.address, `${c.zip || ''} ${c.city || ''}`.trim()].filter(Boolean).join('\n');
+  const age = Math.round((Date.now() - new Date(o.created)) / 36e5);
+  let act = '';
+  if (pickup && o.status === 'ny') act = `<button class="primary" onclick="orderSet('${o.no}','klar')">📍 Klar til afhentning</button>
+      <button onclick="orderSet('${o.no}','annulleret')">❌ Annullér</button>`;
+  else if (pickup && o.status === 'klar') act = `<button class="primary" onclick="orderSet('${o.no}','leveret',{},true)">🏁 Afhentet og betalt</button>
+      <button onclick="orderSet('${o.no}','annulleret')">❌ Annullér</button>`;
+  else if (o.status === 'ny' || o.status === 'meldt') act = `<button class="primary" onclick="orderSet('${o.no}','betalt')">✅ Betaling modtaget</button>
+      <button onclick="orderSet('${o.no}','annulleret')">❌ Annullér</button>`;
+  else if (o.status === 'betalt') act = pickup ? `<button class="primary" onclick="orderSet('${o.no}','klar')">📍 Klar til afhentning</button>`
+      : `<button class="primary" onclick="orderShip('${o.no}')">📦 Sendt – indtast pakkenummer</button>`;
+  else if (o.status === 'afsendt' || o.status === 'klar') act = `<button onclick="orderSet('${o.no}','leveret')">🏁 ${pickup ? 'Afhentet' : 'Leveret'}</button>`;
+  return `<div class="film" style="display:block;${['ny','meldt','betalt'].includes(o.status) ? 'border-left:4px solid var(--accent)' : ''}">
+    <div class="row" style="align-items:center"><div class="t">Ordre ${esc(o.no)} · ${kr(o.total)}</div><span class="tag">${ic} ${esc(txt)}</span></div>
+    <div class="s">${new Date(o.created).toLocaleString('da-DK', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'})}
+      ${o.status === 'ny' && age >= 24 ? ` · <b style="color:var(--warn)">ubetalt i ${age} timer</b> (frigives automatisk efter 72)` : ''}</div>
+    <div style="margin:6px 0">${o.items.map(i => `🎞️ ${esc(i.title)} <span class="s">${esc(i.format || '')} · ${kr(i.price)}</span>`).join('<br>')}</div>
+    <div class="s">🚚 ${esc(o.shipping.label)}${o.shipping.price ? ' · ' + kr(o.shipping.price) : ''}${o.tracking ? ' · pakkenr. ' + esc(o.tracking) : ''}</div>
+    <div class="s">👤 ${esc(c.name || '')} · <a href="mailto:${esc(c.email || '')}">${esc(c.email || '')}</a>${c.phone ? ' · <a href="tel:' + esc(c.phone) + '">' + esc(c.phone) + '</a>' : ''}</div>
+    ${!pickup ? `<div class="s">🏠 ${esc([c.address, `${c.zip || ''} ${c.city || ''}`.trim()].filter(Boolean).join(', '))}</div>` : ''}
+    ${o.note ? `<div class="s">💬 ${esc(o.note)}</div>` : ''}
+    <div class="row" style="margin-top:8px;flex-wrap:wrap">${act}
+      ${!pickup && ['betalt', 'afsendt'].includes(o.status) ? `<button onclick="openAddress('${o.no}')">📋 Adresse til DAO</button>
+        <a class="btnlink" style="background:var(--card);color:var(--text);border:1px solid var(--line);margin:0" target="_blank" rel="noopener" href="https://dao.as/">🏷 Køb DAO-label ↗</a>` : ''}
+      <a class="btnlink" style="background:var(--card);color:var(--text);border:1px solid var(--line);margin:0" target="_blank" rel="noopener" href="${esc(o.link)}">👀 Kundens side</a>
+    </div></div>`;
+}
+const ORDER_Q = {betalt: 'Markér som betalt? Filmene registreres som solgt, og kunden får en mail.',
+  klar: 'Giv kunden besked om, at filmene er klar til afhentning?', leveret: 'Markér ordren som leveret? Kunden får en tak-mail.',
+  annulleret: 'Annullér ordren? Filmene sættes til salg igen, og kunden får besked på mail.'};
+async function orderSet(no, status, extra = {}, pickupDone = false) {
+  const qq = pickupDone ? 'Markér som afhentet og betalt? Filmene registreres som solgt, og kunden får en tak-mail.' : ORDER_Q[status];
+  if (qq && !await askConfirm(qq, status === 'annulleret' ? 'Annullér ordren' : 'Ja')) return;
+  try {
+    const r = await api(`/api/shop/orders/${no}/status`, {method: 'POST', body: JSON.stringify({status, ...extra})});
+    toast(r.mail_error ? '⚠️ ' + r.mail_error : 'Opdateret ✓ – kunden har fået besked');
+    q('#dlg').close(); loadOrders(false); refreshViews();
+  } catch (e) { toast('⚠️ ' + e.message); }
+}
+// Kopiering, der også virker, hvor telefonen ikke tillader udklipsholderen direkte
+async function copyText(text) {
+  try { if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); return true; } } catch (_) {}
+  const ta = document.createElement('textarea');
+  ta.value = text; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px';
+  (q('#dlg').open ? q('#dlg') : document.body).appendChild(ta);
+  ta.focus(); ta.select(); ta.setSelectionRange(0, text.length);
+  let ok = false; try { ok = document.execCommand('copy'); } catch (_) {}
+  ta.remove();
+  return ok;
+}
+function openAddress(no) {
+  const o = shopOrders.find(x => String(x.no) === String(no)); if (!o) return;
+  const c = o.customer || {};
+  const fields = [['Navn', c.name], ['Adresse', c.address], ['Postnr.', c.zip], ['By', c.city], ['Mobil', c.phone], ['E-mail', c.email]].filter(([, v]) => v);
+  const all = [c.name, c.address, `${c.zip || ''} ${c.city || ''}`.trim(), c.phone, c.email].filter(Boolean).join('\n');
+  q('#dlg-body').innerHTML = `<h2 style="margin-top:0">📋 Ordre ${esc(o.no)} – modtager</h2>
+    <p class="muted">${esc(o.shipping.label)}. Tryk på et felt for at kopiere det, og sæt det ind i samme felt hos DAO.</p>
+    ${fields.map(([l, v], i) => `<button class="addr-f" data-i="${i}" style="width:100%;text-align:left;display:flex;justify-content:space-between;gap:10px;margin-bottom:6px">
+      <span><span class="s muted">${l}</span><br><b>${esc(v)}</b></span><span>📋</span></button>`).join('')}
+    <button class="primary" id="addr-all" style="width:100%;margin-top:6px">📋 Kopiér det hele</button>
+    <textarea id="addr-txt" readonly rows="5" style="width:100%;margin-top:10px;font-size:16px">${esc(all)}</textarea>
+    <p class="muted" style="font-size:13px">Virker kopiering ikke, så hold fingeren på teksten herover og vælg Kopiér.</p>
+    <div class="row" style="margin-top:8px"><a class="btnlink" style="background:var(--card);color:var(--text);border:1px solid var(--line);margin:0" target="_blank" rel="noopener" href="https://dao.as/">🏷 Køb DAO-label ↗</a>
+      <button onclick="q('#dlg').close()">Luk</button></div>`;
+  q('#dlg-body').querySelectorAll('.addr-f').forEach(b => b.onclick = async () => {
+    const [l, v] = fields[+b.dataset.i];
+    toast(await copyText(v) ? `${l} er kopieret ✓` : 'Kunne ikke kopiere – hold fingeren på teksten nederst');
+  });
+  q('#addr-all').onclick = async () => toast(await copyText(all) ? 'Hele adressen er kopieret ✓' : 'Kunne ikke kopiere – hold fingeren på teksten nederst');
+  q('#dlg').showModal();
+}
+// ---------- tilbud fra salgssiden (ønskelisten) ----------
+let shopOffers = [];
+async function loadOffers() {
+  let r; try { r = await api('/api/shop/offers?open=1'); } catch (_) { return; }
+  shopOffers = r.offers;
+  if (!shopOffers.length || listType !== 'wish') return;
+  const el = document.createElement('div');
+  el.innerHTML = `<h3 style="margin:4px 0 8px">💌 Tilbud fra salgssiden (${shopOffers.length})</h3>` + shopOffers.map(o => {
+    const c = o.customer || {};
+    return `<div class="film" style="display:block;border-left:4px solid var(--accent)">
+      <div class="row" style="align-items:center"><div class="t">${esc(o.wish.title)}${o.wish.year ? ` <span class="s">(${o.wish.year})</span>` : ''}</div><b>${kr(o.price)}</b></div>
+      <div class="s">${esc([o.condition, o.edition].filter(Boolean).join(' · '))}</div>
+      ${o.note ? `<div class="s">💬 ${esc(o.note)}</div>` : ''}
+      <div class="s">👤 ${esc(c.name || '')} · <a href="mailto:${esc(c.email || '')}">${esc(c.email || '')}</a>${c.phone ? ' · <a href="tel:' + esc(c.phone) + '">' + esc(c.phone) + '</a>' : ''}
+        · ${new Date(o.created).toLocaleString('da-DK', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'})}</div>
+      <div class="row" style="margin-top:8px;flex-wrap:wrap">
+        <button class="primary" onclick="offerAnswer('${o.id}','ja')">✅ Ja tak</button>
+        <button onclick="offerAnswer('${o.id}','nej')">❌ Nej tak</button>
+        <button onclick="offerAnswer('${o.id}','slet')">🗑 Slet</button></div></div>`;
+  }).join('') + '<h3 style="margin:14px 0 8px">⭐ Ønskelisten</h3>';
+  q('#lists').prepend(el);
+}
+const OFFER_Q = {ja: 'Sig ja tak? Kunden får en mail om, at du kontakter dem om betaling og levering, og filmen flyttes til Bestilt.',
+  nej: 'Sig nej tak? Kunden får en venlig mail.', slet: 'Slet tilbuddet uden at sende mail?'};
+async function offerAnswer(id, status) {
+  if (!await askConfirm(OFFER_Q[status], status === 'ja' ? 'Ja tak' : status === 'nej' ? 'Send nej tak' : 'Slet')) return;
+  try {
+    const r = await api(`/api/shop/offers/${id}`, {method: 'POST', body: JSON.stringify({status})});
+    toast(r.mail_error ? '⚠️ ' + r.mail_error : status === 'slet' ? 'Slettet' : 'Svar sendt ✓');
+    loadMeta(); loadLists();
+  } catch (e) { toast('⚠️ ' + e.message); }
+}
+let trackNo = null;
+function orderShip(no, code) {
+  q('#dlg-body').innerHTML = `<h2 style="margin-top:0">📦 Ordre ${esc(no)} er sendt</h2>
+    <p class="muted">Skriv pakkenummeret fra DAO-labelen. Kunden får det på mail og på sin ordreside.</p>
+    <div class="row"><input id="trk" inputmode="numeric" placeholder="Pakkenummer" value="${esc(code || '')}"><button class="shrink" onclick="trackNo='${esc(no)}';q('#dlg').close();scanFor('track')">📷</button></div>
+    <div class="row" style="margin-top:12px"><button class="primary" id="trk-go">Send besked til kunden</button><button onclick="q('#dlg').close()">Annuller</button></div>`;
+  q('#trk-go').onclick = () => orderSet(no, 'afsendt', {tracking: q('#trk').value.trim()});
+  q('#dlg').showModal();
+}
+async function openShopSettings() {
+  const c = await api('/api/shop/settings');
+  const tiers = (list) => (list || []).map(([kg, p]) => `${kg}:${p}`).join(', ');
+  q('#dlg-body').innerHTML = `<h2 style="margin-top:0">🛒 Salgsside på hjemmesiden</h2>
+    <label class="chip" style="display:flex"><input type="checkbox" id="sh-en" ${c.enabled ? 'checked' : ''}> Slå salgssiden til (bndr-project.netlify.app/salg/)</label>
+    <label class="chip" style="display:flex;margin-top:6px"><input type="checkbox" id="sh-open" ${c.open ? 'checked' : ''}> Tag imod bestillinger (fjern fluebenet for at holde pause)</label>
+    <label class="chip" style="display:flex;margin-top:6px"><input type="checkbox" id="sh-wish" ${c.show_wishlist !== false ? 'checked' : ''}> Vis ønskelisten (“Jeg søger”), så folk kan tilbyde film – uden dine maks-priser</label>
+    <label>MobilePay-nummer kunderne betaler til</label><input id="sh-mp" inputmode="tel" value="${esc(c.mobilepay)}" placeholder="12 34 56 78">
+    <label>Overskrift</label><input id="sh-h" value="${esc(c.heading)}">
+    <label>Kort tekst øverst (valgfri)</label><input id="sh-i" value="${esc(c.intro)}" placeholder="fx Film fra min samling – sendes med DAO">
+    <label>Kontakt (vises for kunderne)</label><input id="sh-c" value="${esc(c.contact)}" placeholder="fx din@mail.dk">
+    <label>Afhentning – tekst ved leveringsvalg (tom = ingen afhentning)</label><input id="sh-p" value="${esc(c.pickup_text)}">
+    <label>Afhentningsadresse <span class="s muted">(vises kun for kunden efter bestilling)</span></label><input id="sh-pa" value="${esc(c.pickup_address || '')}" placeholder="Gade nr., postnr. by">
+    <label>Info om afhentning</label><input id="sh-pi" value="${esc(c.pickup_info || '')}" placeholder="fx Hverdage efter kl. 17 – ring på 2. sal">
+    <h3>🚚 DAO-fragt</h3>
+    <p class="muted">Skrives som <b>maks-kg:pris</b>. Vægten regnes ud fra formatet (DVD ca. 120 g, Blu-ray 130 g, 4K 170 g, bokse efter antal film) plus ${Math.round(c.pack_kg * 1000)} g emballage. Tjek de aktuelle priser på dao.as og ret dem her.</p>
+    <label>Pakkeshop</label><input id="sh-s" value="${tiers(c.shipping.shop)}">
+    <label>Levering til døren</label><input id="sh-d" value="${tiers(c.shipping.home)}">
+    <label>Sendes inden for</label><input id="sh-days" value="${esc(c.send_days)}">
+    <h3>✉️ Mails til kunderne</h3>
+    <p class="muted">Mails sendes fra din egen mailkonto. Du finder SMTP-oplysningerne hos din mailudbyder (fx “smtp.” + dit domæne, port 465).</p>
+    <label>SMTP-server</label><input id="sm-h" value="${esc(c.smtp.host)}" placeholder="smtp.dinudbyder.dk">
+    <div class="row"><div style="flex:0 0 90px"><label>Port</label><input id="sm-p" inputmode="numeric" value="${esc(c.smtp.port)}"></div>
+      <div style="flex:1"><label>Brugernavn</label><input id="sm-u" value="${esc(c.smtp.user)}" placeholder="din@mail.dk"></div></div>
+    <label>Adgangskode ${c.smtp.password ? '(gemt – skriv kun for at skifte)' : ''}</label><input id="sm-pw" type="password" autocomplete="new-password">
+    <label>Afsender-navn</label><input id="sm-n" value="${esc(c.smtp.name)}">
+    <label>Send mig en mail ved nye ordrer til</label><input id="sh-own" type="email" value="${esc(c.owner_email || '')}" placeholder="${esc(c.smtp.user || 'din@mail.dk')} (tom = samme som afsender)">
+    <div class="row" style="margin-top:14px;flex-wrap:wrap"><button class="primary" id="sh-save">Gem</button>
+      <button id="sh-test">✉️ Send testmail til mig</button><button onclick="q('#dlg').close()">Luk</button></div>
+    <h3>🔒 Sikkerhed og privatliv</h3>
+    <p class="muted">Ordrer og tilbud slettes automatisk 6 måneder efter sidste ændring – både på hjemmesiden og her. Kunderne kan læse om det på <a href="${esc(c.url)}/salg/privatliv/" target="_blank" rel="noopener">privatlivssiden</a>.
+      Skift nøglen mellem NAS og hjemmeside, hvis du tror, den er sluppet ud.</p>
+    <button style="width:100%" id="sh-rot">🔑 Skift hemmelig nøgle</button>
+    <p class="muted" style="margin-top:10px">${c.state.last_sync ? 'Sidst sendt til hjemmesiden: ' + new Date(c.state.last_sync).toLocaleString('da-DK') : ''}
+      ${c.state.error ? '<br>⚠️ ' + esc(c.state.error) : ''}</p>`;
+  const parse = (v) => v.split(',').map(x => x.split(':').map(y => parseFloat(y.replace(',', '.')))).filter(x => x.length === 2 && x.every(n => n >= 0));
+  const body = () => ({enabled: q('#sh-en').checked, open: q('#sh-open').checked, show_wishlist: q('#sh-wish').checked, mobilepay: q('#sh-mp').value, heading: q('#sh-h').value,
+    intro: q('#sh-i').value, contact: q('#sh-c').value, pickup_text: q('#sh-p').value, pickup_address: q('#sh-pa').value, pickup_info: q('#sh-pi').value, send_days: q('#sh-days').value, owner_email: q('#sh-own').value,
+    shipping: {shop: parse(q('#sh-s').value), home: parse(q('#sh-d').value)},
+    smtp: {host: q('#sm-h').value, port: q('#sm-p').value, user: q('#sm-u').value, password: q('#sm-pw').value, from: q('#sm-u').value, name: q('#sm-n').value}});
+  q('#sh-save').onclick = async () => {
+    try { const r = await api('/api/shop/settings', {method: 'POST', body: JSON.stringify(body())});
+      toast(r.sync_error ? '⚠️ Gemt, men hjemmesiden svarede ikke: ' + r.sync_error : 'Gemt ✓' + (r.enabled ? ' – salgssiden er opdateret' : ''));
+      if (saleMode === 'orders') loadOrders(false);
+    } catch (e) { toast('⚠️ ' + e.message); }
+  };
+  q('#sh-rot').onclick = async () => {
+    if (!await askConfirm('Lav en ny hemmelig nøgle mellem NAS og hjemmeside? Den gamle holder op med at virke med det samme.', 'Skift nøgle')) return;
+    try { await api('/api/shop/rotate-key', {method: 'POST', body: '{}'}); toast('Ny nøgle er sat op ✓'); }
+    catch (e) { toast('⚠️ ' + e.message); }
+  };
+  q('#sh-test').onclick = async () => {
+    try { await api('/api/shop/settings', {method: 'POST', body: JSON.stringify(body())});
+      const r = await api('/api/shop/test-mail', {method: 'POST', body: '{}'}); toast('Testmail sendt til ' + r.to + ' ✓'); }
+    catch (e) { toast('⚠️ ' + e.message); }
+  };
+  q('#dlg').showModal();
+}
+async function copySaleList() {
+  const COND = {new: 'som ny', good: 'god stand', used: 'brugt', worn: 'slidt'};
+  const lines = saleFilms.map(f => `• ${f.title}${f.year ? ` (${f.year})` : ''} – ${f.format || ''}` +
+    `${f.sale_condition ? ', ' + COND[f.sale_condition] : ''}${f.notes ? ', ' + f.notes : ''} – ${kr(f.sale_price)}`);
+  const text = `Film til salg (${saleFilms.length} stk.):\n\n${lines.join('\n')}\n\nKan afhentes eller sendes mod betaling af porto.`;
+  try { await navigator.clipboard.writeText(text); toast('Salgslisten er kopieret ✓'); }
+  catch (_) {
+    q('#dlg-body').innerHTML = `<h3 style="margin-top:0">Salgsliste</h3><p class="muted">Markér og kopiér teksten:</p>
+      <textarea style="min-height:300px">${esc(text)}</textarea><button style="width:100%;margin-top:10px" onclick="q('#dlg').close()">Luk</button>`;
+    q('#dlg').showModal();
+  }
+}
+const CONDS = [['new', 'Som ny'], ['good', 'God'], ['used', 'Brugt'], ['worn', 'Slidt']];
+const PREMIUM = /arrow|criterion|second sight|eureka|88 films|shout|vinegar|umbrella|bfi|radiance|kino lorber|severin|mubi|capelight|indicator|powerhouse|masters of cinema|studio s\b/i;
+// Prisforslag (kr) for et eksemplar i god stand - justér tallene her, hvis de skal være anderledes
+const BASE = {'DVD': 15, 'Blu-ray': 35, 'Blu-ray 3D': 50, '4K UHD': 90, 'VHS': 10};
+function suggestPrice(f, cond, boxCount) {
+  const why = [];
+  const fl = fmtList(f.format);
+  let p = Math.max(...fl.map(x => BASE[x] || 0), 15);
+  why.push(fl.join(' + ') || 'ukendt format');
+  if (PREMIUM.test(f.label || '')) { p *= 1.6; why.push(f.label); }
+  if (/steelbook|mediabook|digibook/i.test(f.notes || '')) { p *= 1.3; why.push((f.notes.match(/steelbook|mediabook|digibook/i) || [''])[0]); }
+  if (boxCount > 1) { p *= Math.min(1 + 0.5 * (boxCount - 1), 4); why.push(`boks med ${boxCount} film`); }
+  const cf = {new: 1.15, good: 1, used: 0.75, worn: 0.5}[cond] || 1;
+  if (cf !== 1) why.push(CONDS.find(c => c[0] === cond)[1].toLowerCase());
+  return {price: Math.max(5, Math.round(p * cf / 5) * 5), why: why.join(' · ')};
+}
+function dbaUrl(f) {
+  const fm = fmtList(f.format)[0] || '';
+  return 'https://www.dba.dk/recommerce/forsale/search?q=' + encodeURIComponent(`${f.title} ${fm === '4K UHD' ? '4K' : fm}`.trim());
+}
+function flag(cc) {
+  cc = String(cc || '').replace(/^EBAY_/, '').replace(/^UK$/, 'GB').toUpperCase();
+  return /^[A-Z]{2}$/.test(cc) ? String.fromCodePoint(...[...cc].map(c => 127397 + c.charCodeAt(0))) + ' ' + cc : '🌍';
+}
+function flags(list) { return String(list || '').split(',').map(x => x.trim()).filter(Boolean).map(flag).join(' ') || '🌍'; }
+async function loadEbay(f, force) {
+  const el = q('#s-ebay'); if (!el) return;
+  el.innerHTML = '<span class="muted">🌍 Henter eBay-pris…</span>';
+  try {
+    const r = await api(`/api/films/${f.id}/ebay${force ? '?force=1' : ''}`);
+    if (!r.ebay_count) { el.innerHTML = '<span class="muted">🌍 eBay: ingen brugte eksemplarer til salg lige nu</span>'; return; }
+    const land = '🌍 eBay (' + flags(r.ebay_market) + ')';
+    el.innerHTML = `<div class="row" style="align-items:center"><div>${land}: median <b>${kr(r.ebay_price)}</b>
+      <div class="muted" style="font-size:13px">${r.ebay_count} annoncer · ${kr(r.ebay_low)}–${kr(r.ebay_high)} inkl. omregning, uden porto</div></div>
+      <div class="stack" style="gap:4px"><button class="shrink" onclick="q('#s-price').value=${r.ebay_price}">Median</button>
+        <button class="shrink" onclick="q('#s-price').value=${r.ebay_low}">Billigste</button></div></div>`;
+  } catch (e) {
+    el.innerHTML = e.message === 'not_configured'
+      ? '<span class="muted">🌍 eBay-priser: indtast dine eBay-nøgler under ⚙️ for at slå dem til</span>'
+      : `<span class="muted">🌍 ${esc(e.message)}</span>`;
+  }
+}
+function openSaleForm(f) {
+  q('#dlg-body').innerHTML = `<h2 style="margin-top:0">💰 ${f.for_sale ? 'Ret salg' : 'Sæt til salg'}</h2>
+    <p class="muted">${esc(f.title)}${f.year ? ` (${f.year})` : ''} · ${esc(f.format || '')}</p>
+    <label>Stand</label><div class="row" id="s-cond" style="flex-wrap:wrap">${CONDS.map(([v, l]) =>
+      `<label class="chip"><input type="radio" name="cond" value="${v}" ${(f.sale_condition || 'good') === v ? 'checked' : ''}> ${l}</label>`).join('')}</div>
+    <label>Pris (kr)</label><input id="s-price" inputmode="decimal" value="${f.sale_price ?? ''}" placeholder="f.eks. 50">
+    <div style="background:var(--card);border-radius:12px;padding:10px 12px;margin-top:8px" class="stack">
+      <div class="row" style="align-items:center"><div>💡 Forslag: <b id="s-sugg"></b><div class="muted" id="s-why" style="font-size:13px"></div></div>
+        <button class="shrink" onclick="q('#s-price').value=q('#s-sugg').dataset.v">Brug</button></div>
+      <div id="s-ebay"></div>
+      <a class="btnlink" style="background:#0b3b7a;color:#fff" target="_blank" rel="noopener" href="${dbaUrl(f)}">🔎 Se priser på DBA</a>
+    </div>
+    <label>Note (f.eks. “med slipcover”, “dansk tekst”)</label><input id="s-note" value="${esc(f.notes || '')}">
+    <div class="row" style="margin-top:14px">
+      <button class="primary" id="s-save">${f.for_sale ? 'Gem' : 'Sæt til salg'}</button>
+      ${f.for_sale ? `<button onclick="saleUpdate(${f.id}, {for_sale: 0})">Fjern fra salg</button>` : ''}
+      <button onclick="q('#dlg').close()">Annuller</button></div>`;
+  let boxCount = 0;
+  const upd = () => { const s = suggestPrice(f, q('#s-cond input:checked').value, boxCount);
+    q('#s-sugg').textContent = kr(s.price); q('#s-sugg').dataset.v = s.price; q('#s-why').textContent = s.why; };
+  q('#s-cond').onchange = upd; upd();
+  api(`/api/films/${f.id}/items`).then(items => { boxCount = items.length; upd(); });
+  loadEbay(f);
+  q('#s-save').onclick = () => {
+    const price = parseFloat(q('#s-price').value.replace(',', '.'));
+    if (!(price >= 0)) { toast('Skriv en pris'); return; }
+    saleUpdate(f.id, {for_sale: 1, sale_price: price, sale_condition: q('#s-cond input:checked').value,
+                      notes: q('#s-note').value.trim() || null});
+  };
+  q('#dlg').showModal();
+}
+async function saleUpdate(id, body) {
+  const f = await api(`/api/films/${id}`, {method: 'PUT', body: JSON.stringify(body)});
+  toast(body.for_sale ? 'Sat til salg 💰' : 'Fjernet fra salg'); openDetail(f); refreshViews();
+}
+async function openSold(id) {
+  const f = saleFilms.find(x => x.id === id) || await api(`/api/films?status=forsale`).then(l => l.find(x => x.id === id));
+  q('#dlg-body').innerHTML = `<h2 style="margin-top:0">✅ Solgt</h2><p class="muted">${esc(f.title)} · ${esc(f.format || '')}</p>
+    <label>Endelig pris (kr)</label><input id="sold-price" inputmode="decimal" value="${f.sale_price ?? ''}">
+    <div class="row" style="margin-top:14px"><button class="primary" id="sold-ok">Marker som solgt</button>
+    <button onclick="q('#dlg').close()">Annuller</button></div>`;
+  q('#sold-ok').onclick = async () => {
+    const price = parseFloat(q('#sold-price').value.replace(',', '.')) || 0;
+    await api(`/api/films/${id}/sold`, {method: 'POST', body: JSON.stringify({price})});
+    q('#dlg').close(); toast(`Solgt for ${kr(price)} 🎉`); refreshViews();
+  };
+  q('#dlg').showModal();
+}
+async function undoSold(id) {
+  const f = await api(`/api/films/${id}/sold`, {method: 'POST', body: JSON.stringify({undo: true})});
+  toast('Salget er fortrudt – filmen står til salg igen'); openDetail(f); refreshViews();
+}
+let addStatus = 'owned';
+function setAddStatus(s) {
+  addStatus = s;
+  document.querySelectorAll('#v-add .seg button').forEach(b => b.classList.toggle('on', b.dataset.s === s));
+}
+function addTo(s) { setAddStatus(s); show('add'); q('#add-q').focus(); }
+async function setStatus(id, status) {
+  const body = {status};
+  if (status === 'owned') body.seen = 0;
+  const f = await api(`/api/films/${id}`, {method: 'PUT', body: JSON.stringify(body)});
+  toast(status === 'owned' ? 'Flyttet til samlingen 🎉' : status === 'ordered' ? 'Flyttet til Bestilt' : 'Flyttet');
+  refreshAfter(f);
+}
+
+// ---------- detaljer ----------
+let curFilm = null, curItems = [];
+function openDetail(f) {
+  curFilm = f;
+  const body = q('#dlg-body');
+  body.innerHTML = `
+    <div class="detail-top">${f.poster ? `<img src="${esc(f.poster)}" alt="">` : ''}
+      <div><h2 style="margin:0 0 4px">${esc(f.title)}</h2>
+        ${f.format ? `<div style="margin:2px 0 4px">${fmtBadges(f.format)}</div>` : ''}
+        ${f.label ? `<div style="margin:2px 0 4px">${labelBadge(f.label, true)}</div>` : ''}
+        <div class="muted">${[f.year, f.runtime ? f.runtime + ' min' : ''].filter(Boolean).join(' · ')}</div>
+        ${f.original_title && f.original_title !== f.title ? `<div class="muted">${esc(f.original_title)}</div>` : ''}
+        <div class="muted" style="margin-top:6px">${esc(f.genres || '')}</div>
+        ${f.director ? `<div class="muted">Instr.: ${esc(f.director)}</div>` : ''}
+      </div></div>
+    ${f.overview ? `<p>${esc(f.overview)}</p>` : ''}
+    ${f.actors ? `<label>Medvirkende</label><p style="margin-top:0">${esc(f.actors)}</p>` : ''}
+    <div class="row" style="margin:10px 0">
+      <a class="btnlink" target="_blank" rel="noopener" href="${f.imdb_id
+        ? 'https://www.imdb.com/title/' + encodeURIComponent(f.imdb_id) + '/'
+        : 'https://www.imdb.com/find/?q=' + encodeURIComponent(f.title + (f.year ? ' ' + f.year : ''))}">🎬 IMDb</a>
+      <button onclick='openMatch(${JSON.stringify(f).replace(/'/g, "&#39;")})'>🔄 Opdater</button>
+      <button onclick='openCover(${JSON.stringify(f).replace(/'/g, "&#39;")})'>🖼 Cover</button>
+    </div>
+    ${f.notes ? `<p class="muted">📝 ${esc(f.notes)}</p>` : ''}
+    ${f.location ? `<p>📍 <b>${esc(f.location)}</b></p>` : ''}
+    ${f.barcode ? `<p class="muted">Stregkode: ${esc(f.barcode)}</p>` : ''}
+    ${f.status === 'ordered' || f.status === 'wish' ? `<div style="margin:10px 0">${statusTags(f)}</div>` : ''}
+    ${f.status === 'ordered' ? `<button class="primary" style="width:100%;margin:8px 0" onclick="setStatus(${f.id}, 'owned')">📦 Modtaget – flyt til samlingen</button>` : ''}
+    ${f.status === 'wish' ? `<div id="shop" style="margin:10px 0"></div>` : ''}
+    ${f.status === 'wish' ? `<div class="row" style="margin:8px 0">
+        <button onclick="setStatus(${f.id}, 'ordered')">📦 Bestilt</button>
+        <button class="primary" onclick="setStatus(${f.id}, 'owned')">🎞️ Købt</button></div>` : ''}
+    ${(f.status || 'owned') === 'owned' ? `<div class="row" style="margin:12px 0">
+      <button onclick="toggleSeen(${f.id}, ${f.seen ? 0 : 1})">${f.seen ? '↩︎ Marker som ikke set' : '✅ Marker som set'}</button>
+    </div>
+    <div class="stars" id="stars">${[1,2,3,4,5].map(n => `<button class="${(f.rating||0) >= n ? 'on' : ''}" onclick="rate(${f.id}, ${n})">★</button>`).join('')}</div>` : ''}
+    ${(f.status || 'owned') === 'owned' ? (f.for_sale ? `
+      <div style="margin:8px 0">${statusTags(f)}</div>
+      <div class="row"><button onclick='openSaleForm(${JSON.stringify(f).replace(/'/g, "&#39;")})'>💰 Ret salg</button>
+        <button class="primary" onclick="saleFilms=[${JSON.stringify(f).replace(/'/g, "&#39;")}];openSold(${f.id})">✅ Solgt</button></div>`
+      : `<button style="width:100%;margin:6px 0" onclick='openSaleForm(${JSON.stringify(f).replace(/'/g, "&#39;")})'>💰 Sæt til salg</button>`) : ''}
+    ${f.status === 'sold' ? `<div style="margin:8px 0">${statusTags(f)}</div>
+      <button style="width:100%" onclick="undoSold(${f.id})">↩︎ Fortryd salg</button>` : ''}
+    ${(f.status || 'owned') === 'owned' && !f.for_sale && !fmtList(f.format).includes('4K UHD') ? `
+      <button style="width:100%;margin:6px 0" onclick="setNoUpgrade(${f.id}, ${f.no_upgrade ? 0 : 1})">
+        ${f.no_upgrade ? '↩︎ Sæt på opgraderingslisten igen' : '🚫 Ikke opgradér – jeg er tilfreds med denne udgave'}</button>` : ''}
+    <div id="box-items" data-id="${f.id}"></div>
+    <div class="row" style="margin-top:14px">
+      <button onclick='openEditor(${JSON.stringify(f).replace(/'/g, "&#39;")})'>✏️ Ret</button>
+      <button class="danger" onclick="del(${f.id})">🗑 Slet</button>
+      <button onclick="q('#dlg').close()">Luk</button>
+    </div>`;
+  q('#dlg').showModal();
+  loadBoxItems(f.id);
+  if (f.status === 'wish') renderShop(f);
+}
+function shopLinks(f) {
+  const fm = fmtList(f.format)[0] || '';
+  const w = fm === '4K UHD' ? '4K' : fm;
+  const qq = encodeURIComponent(`${f.title} ${w}`.trim()), t = encodeURIComponent(f.title);
+  return [['DBA', `https://www.dba.dk/recommerce/forsale/search?q=${qq}`],
+          ['Blu-ray.com', `https://www.blu-ray.com/search/?quicksearch=1&quicksearch_keyword=${t}&section=bluraymovies`],
+          ['CDON', `https://cdon.dk/search?q=${qq}`],
+          ['Amazon.de', `https://www.amazon.de/s?k=${qq}`],
+          ['eBay', `https://www.ebay.co.uk/sch/i.html?_nkw=${qq}`]];
+}
+function renderShop(f) {
+  const el = q('#shop'); if (!el) return;
+  el.innerHTML = `<label>🛒 Find den online</label>
+    <div style="display:flex;flex-wrap:wrap;gap:6px">${shopLinks(f).map(([n, u]) =>
+      `<a class="chip" style="text-decoration:none" target="_blank" rel="noopener" href="${u}">${n} ↗</a>`).join('')}</div>
+    <button style="width:100%;margin-top:8px" id="offers-btn">🌍 Hent de billigste tilbud på eBay</button>
+    <div id="offers" class="list"></div>`;
+  q('#offers-btn').onclick = () => loadOffers(f);
+}
+async function loadOffers(f) {
+  const box = q('#offers'); box.innerHTML = '<div class="spinner">Søger på eBay…</div>';
+  try {
+    const r = await api(`/api/films/${f.id}/offers`);
+    const sugg = r.suggestions || [];
+    if (!r.offers.length && !sugg.length) { box.innerHTML = '<div class="muted">Ingen tilbud fundet på eBay lige nu.</div>'; return; }
+    const card = o => {
+      const good = r.max_price && o.total <= r.max_price;
+      return `<a class="film" style="text-decoration:none;color:inherit;${good ? 'outline:2px solid var(--ok)' : ''}" target="_blank" rel="noopener" href="${esc(o.url)}">
+        ${o.image ? `<img src="${esc(o.image)}" alt="" style="width:52px;height:52px">` : '<div class="noimg" style="height:52px"></div>'}
+        <div style="flex:1;min-width:0"><div class="t" style="font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(o.title)}</div>
+          <div class="s">${esc(o.condition || '')} · eBay ${flag(o.market)}</div>
+          <div><b>${kr(o.total)}</b> <span class="s">${o.shipping == null ? '(porto ukendt)' : o.shipping ? `inkl. ${kr(o.shipping)} porto` : 'gratis porto'}</span>
+          ${good ? '<span class="tag seen">Under din maks-pris</span>' : ''}</div></div></a>`;
+    };
+    box.innerHTML =
+      (r.has_barcode ? `<div class="s" style="margin:4px 0">🎯 Præcis din udgave (samme EAN)</div>` : '') +
+      (r.offers.length ? r.offers.map(card).join('') : '<div class="muted">Ingen til salg med netop denne EAN lige nu.</div>') +
+      (sugg.length ? `<div class="s" style="margin:10px 0 4px">💡 Forslag: samme film, anden udgave – tjek selv, om det er den, du vil have</div>` + sugg.map(card).join('') : '');
+    refreshViews();
+  } catch (e) {
+    box.innerHTML = `<div class="muted">${e.message === 'not_configured' ? 'Indtast dine eBay-nøgler under ⚙️ for at hente tilbud.' : esc(e.message)}</div>`;
+  }
+}
+async function loadBoxItems(id, open) {
+  const el = q('#box-items'); if (!el || el.dataset.id != id) return;
+  const items = await api(`/api/films/${id}/items`); curItems = items;
+  const nSeen = items.filter(i => i.seen).length;
+  el.innerHTML = `<details ${items.length || open ? 'open' : ''} style="margin-top:10px">
+    <summary class="muted">📦 Indhold i boksen${items.length ? ` (${items.length} film${nSeen ? ` · ${nSeen} set` : ''})` : ' – tilføj film hvis det er en boks'}</summary>
+    <div class="list">${items.map(it => `<div class="film box-item" data-item="${it.id}">
+        ${it.poster ? `<img loading="lazy" src="${esc(it.poster)}" alt="" style="width:40px;height:60px">` : '<div class="noimg" style="width:40px;height:60px"></div>'}
+        <div style="flex:1"><div class="t">${esc(it.title)} ${it.year ? `<span class="s">(${it.year})</span>` : ''}</div>
+          <div class="s">${[it.director, it.runtime ? it.runtime + ' min' : ''].filter(Boolean).map(esc).join(' · ')}</div>
+          ${it.seen ? '<span class="tag seen">Set</span>' : ''}</div>
+        <button class="shrink" style="padding:6px 10px" onclick="event.stopPropagation();delBoxItem(${it.id}, ${id}, '${esc(it.title).replace(/'/g, '&#39;')}')">✕</button></div>`).join('')}</div>
+    <div class="row"><input id="bi-q" placeholder="Søg film at tilføje til boksen" onkeydown="if(event.key==='Enter')boxSearch(${id})">
+      <button class="shrink" onclick="boxSearch(${id})">Søg</button></div>
+    <div class="list" id="bi-res"></div></details>`;
+  el.querySelectorAll('.box-item').forEach(r => r.onclick = () => openItem(items.find(i => i.id == r.dataset.item)));
+}
+// En enkelt film inde i en boks
+function openItem(it) {
+  const box = curFilm;
+  q('#dlg-body').innerHTML = `
+    <button style="margin-bottom:12px" id="it-back">← ${esc(box ? box.title : 'Tilbage')}</button>
+    <div class="detail-top">${it.poster ? `<img src="${esc(it.poster)}" alt="">` : ''}
+      <div><h2 style="margin:0 0 4px">${esc(it.title)}</h2>
+        <div class="muted">${[it.year, it.runtime ? it.runtime + ' min' : ''].filter(Boolean).join(' · ')}</div>
+        ${it.original_title && it.original_title !== it.title ? `<div class="muted">${esc(it.original_title)}</div>` : ''}
+        <div class="muted" style="margin-top:6px">${esc(it.genres || '')}</div>
+        ${it.director ? `<div class="muted">Instr.: ${esc(it.director)}</div>` : ''}
+        <div class="muted" style="margin-top:6px">📦 I boksen: ${esc(box ? box.title : '')}${box && box.format ? ' · ' + esc(box.format) : ''}</div>
+      </div></div>
+    ${it.overview ? `<p>${esc(it.overview)}</p>` : '<p class="muted">Ingen beskrivelse endnu – tryk “Opdater”.</p>'}
+    ${it.actors ? `<label>Medvirkende</label><p style="margin-top:0">${esc(it.actors)}</p>` : ''}
+    <div class="row" style="margin:10px 0">
+      <a class="btnlink" target="_blank" rel="noopener" href="${it.imdb_id ? 'https://www.imdb.com/title/' + encodeURIComponent(it.imdb_id) + '/'
+        : 'https://www.imdb.com/find/?q=' + encodeURIComponent(it.title + (it.year ? ' ' + it.year : ''))}">🎬 IMDb</a>
+      ${it.tmdb_id ? '<button id="it-ref">🔄 Opdater</button>' : ''}
+    </div>
+    <button style="width:100%" id="it-seen">${it.seen ? '↩︎ Marker som ikke set' : '✅ Marker som set'}</button>`;
+  q('#it-back').onclick = () => box && openDetail(box);
+  q('#it-seen').onclick = async () => { const n = await api(`/api/items/${it.id}`, {method: 'PUT', body: JSON.stringify({seen: !it.seen})}); toast(n.seen ? 'Markeret som set ✓' : 'Markeret som ikke set'); openItem(n); };
+  if (q('#it-ref')) q('#it-ref').onclick = async () => {
+    try { const n = await api(`/api/items/${it.id}/refresh`, {method: 'POST'}); toast('Opdateret ✓'); openItem(n); }
+    catch (e) { toast('Fejl: ' + e.message); }
+  };
+  q('#dlg-body').scrollTop = 0;
+}
+async function boxSearch(id) {
+  const v = q('#bi-q').value.trim(); if (!v) return;
+  const res = await api('/api/tmdb/search?q=' + encodeURIComponent(v));
+  const box = q('#bi-res');
+  box.innerHTML = res.length ? res.slice(0, 6).map((m, i) => `<div class="film" data-i="${i}">
+      ${m.poster ? `<img src="${esc(m.poster)}" alt="" style="width:40px;height:60px">` : '<div class="noimg" style="width:40px;height:60px"></div>'}
+      <div><div class="t">${esc(m.title)} ${m.year ? `<span class="s">(${m.year})</span>` : ''}</div></div></div>`).join('')
+    + `<button style="width:100%" onclick="addBoxItem(${id}, {title: q('#bi-q').value})">Tilføj “${esc(v)}” uden opslag</button>`
+    : `<button style="width:100%" onclick="addBoxItem(${id}, {title: q('#bi-q').value})">Ingen fundet – tilføj “${esc(v)}” uden opslag</button>`;
+  box.querySelectorAll('.film').forEach(el => el.onclick = () => addBoxItem(id, {tmdb_id: res[el.dataset.i].tmdb_id}));
+}
+async function addBoxItem(id, body) {
+  try { await api(`/api/films/${id}/items`, {method: 'POST', body: JSON.stringify(body)}); toast('Tilføjet til boksen'); loadBoxItems(id, true); }
+  catch (e) { toast('Fejl: ' + e.message); }
+}
+async function delBoxItem(itemId, id, title) {
+  if (!await askConfirm(`Fjern “${title || 'filmen'}” fra boksen?`, 'Fjern')) return;
+  await api(`/api/items/${itemId}`, {method: 'DELETE'}); toast('Fjernet fra boksen'); loadBoxItems(id, true);
+}
+// ---------- opdater info: brugeren vælger selv det rigtige match ----------
+const ownCover = f => !!f.poster && !/image\.tmdb\.org/.test(f.poster);
+function openMatch(f) {
+  const isBox = /collection|trilog|quadrilog|tetralog|anthology|saga|boks|box|complete|\/|&/i.test(f.title);
+  q('#dlg-body').innerHTML = `<h2 style="margin-top:0">🔄 Opdater oplysninger</h2>
+    <p class="muted">Vælg den rigtige film eller samling. Intet ændres, før du trykker på et resultat.</p>
+    ${f.tmdb_id ? `<button style="width:100%" id="m-same">↻ Hent igen for samme film${f.year ? ` (${f.year})` : ''}</button>` : ''}
+    <div class="row" style="margin-top:10px"><input id="m-q" value="${esc(f.original_title || f.title)}">
+      <input id="m-y" class="shrink" style="width:80px" inputmode="numeric" placeholder="År" value="${f.year || ''}">
+      <button class="shrink" id="m-go">Søg</button></div>
+    <label><input type="checkbox" id="m-keept" style="width:auto" checked> Behold min titel (“${esc(f.title)}”)</label>
+    <label><input type="checkbox" id="m-keepc" style="width:auto" ${ownCover(f) ? 'checked' : ''}> Behold mit cover</label>
+    <div id="m-res"></div>
+    <button style="width:100%;margin-top:10px" onclick="openDetail(${JSON.stringify(f).replace(/"/g, '&quot;')})">Annuller</button>`;
+  const run = async () => {
+    const box = q('#m-res'); box.innerHTML = '<div class="spinner">Søger på TMDB…</div>';
+    try {
+      const r = await api('/api/tmdb/candidates?' + new URLSearchParams({q: q('#m-q').value, year: q('#m-y').value}));
+      const row = (m) => `<div class="film" data-k="${m.kind}" data-id="${m.id}">
+          ${m.poster ? `<img src="${esc(m.poster)}" alt="">` : '<div class="noimg"></div>'}
+          <div><div class="t">${esc(m.title)} ${m.year ? `<span class="s">(${m.year})</span>` : ''}</div>
+          ${m.original_title && m.original_title !== m.title ? `<div class="s">${esc(m.original_title)}</div>` : ''}
+          <div class="s">${esc(m.overview || '')}</div></div></div>`;
+      const sec = (t, list) => list.length ? `<label>${t}</label>` + list.map(row).join('') : '';
+      box.innerHTML = (isBox ? sec('📦 Samlinger / bokse', r.collections) + sec('🎬 Film', r.movies)
+                             : sec('🎬 Film', r.movies) + sec('📦 Samlinger / bokse', r.collections))
+        || '<div class="empty">Intet fundet – prøv den engelske eller originale titel</div>';
+      box.querySelectorAll('.film').forEach(el => el.onclick = async () => {
+        el.style.opacity = .5;
+        try {
+          const nf = await api(`/api/films/${f.id}/apply`, {method: 'POST', body: JSON.stringify({
+            kind: el.dataset.k, id: +el.dataset.id, keep_title: q('#m-keept').checked, keep_cover: q('#m-keepc').checked})});
+          toast('Opdateret ✓'); refreshAfter(nf);
+        } catch (e) { toast('Fejl: ' + e.message); el.style.opacity = 1; }
+      });
+    } catch (e) { box.innerHTML = `<div class="empty">Fejl: ${esc(e.message)}</div>`; }
+  };
+  q('#m-go').onclick = run;
+  q('#m-q').onkeydown = e => { if (e.key === 'Enter') run(); };
+  if (q('#m-same')) q('#m-same').onclick = async () => {
+    try { const nf = await api(`/api/films/${f.id}/refresh`, {method: 'POST'}); toast('Opdateret ✓'); refreshAfter(nf); }
+    catch (e) { toast('Fejl: ' + e.message); }
+  };
+  q('#dlg').showModal();
+  run();
+}
+
+// ---------- skift cover ----------
+function openCover(f) {
+  q('#dlg-body').innerHTML = `<h2 style="margin-top:0">🖼 Skift cover</h2>
+    <p class="muted">${esc(f.title)}</p>
+    <input type="file" id="c-file" accept="image/*" capture="environment" hidden>
+    <button class="primary" style="width:100%" onclick="q('#c-file').click()">📷 Tag billede af mit eget cover</button>
+    <div class="row" style="margin-top:8px"><input id="c-url" placeholder="…eller indsæt et billedlink (https://…)">
+      <button class="shrink" id="c-urlgo">Brug</button></div>
+    <label>Covers fra TMDB</label><div id="c-grid" class="muted">Henter…</div>
+    <button style="width:100%;margin-top:12px" onclick="openDetail(${JSON.stringify(f).replace(/"/g, '&quot;')})">Annuller</button>`;
+  const done = nf => { toast('Cover skiftet ✓'); refreshAfter(nf); };
+  q('#c-urlgo').onclick = async () => {
+    try { done(await api(`/api/films/${f.id}/cover`, {method: 'POST', body: JSON.stringify({url: q('#c-url').value.trim()})})); }
+    catch (e) { toast(e.message); }
+  };
+  q('#c-file').onchange = async e => {
+    const file = e.target.files[0]; if (!file) return;
+    toast('Uploader…');
+    try {
+      const img = await createImageBitmap(file);
+      const sc = Math.min(1, 900 / Math.max(img.width, img.height));
+      const cv = document.createElement('canvas'); cv.width = Math.round(img.width * sc); cv.height = Math.round(img.height * sc);
+      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+      const blob = await new Promise(ok => cv.toBlob(ok, 'image/jpeg', 0.85));
+      const r = await fetch(`/api/films/${f.id}/cover`, {method: 'POST', headers: {'Content-Type': 'image/jpeg'}, body: blob});
+      const d = await r.json(); if (!r.ok) throw new Error(d.error || r.statusText);
+      done(d);
+    } catch (err) { toast('Fejl: ' + err.message); }
+  };
+  api(`/api/films/${f.id}/posters`).then(r => {
+    const g = q('#c-grid'); if (!g) return;
+    if (!r.posters.length) { g.textContent = 'TMDB har ingen covers til denne – brug dit eget billede eller et link.'; return; }
+    g.style.cssText = 'display:grid;grid-template-columns:repeat(3,1fr);gap:8px';
+    g.innerHTML = r.posters.map((p, i) => `<img data-i="${i}" src="${esc(p.thumb)}" alt="" style="width:100%;border-radius:8px;cursor:pointer;aspect-ratio:2/3;object-fit:cover">`).join('');
+    g.querySelectorAll('img').forEach(im => im.onclick = async () => {
+      im.style.opacity = .5;
+      try { done(await api(`/api/films/${f.id}/cover`, {method: 'POST', body: JSON.stringify({url: r.posters[+im.dataset.i].url})})); }
+      catch (e) { toast(e.message); im.style.opacity = 1; }
+    });
+  }).catch(e => { const g = q('#c-grid'); if (g) g.textContent = 'Fejl: ' + e.message; });
+  q('#dlg').showModal();
+}
+async function toggleSeen(id, seen) { const f = await api(`/api/films/${id}`, {method: 'PUT', body: JSON.stringify({seen})}); refreshAfter(f); }
+async function rate(id, n) { const f = await api(`/api/films/${id}`, {method: 'PUT', body: JSON.stringify({rating: n})}); refreshAfter(f); }
+async function del(id) {
+  if (!await askConfirm('Slet filmen helt fra databasen? Det kan ikke fortrydes.')) return;
+  await api(`/api/films/${id}`, {method: 'DELETE'}); q('#dlg').close(); toast('Slettet'); refreshViews();
+}
+function refreshAfter(f) { openDetail(f); refreshViews(); }
+function refreshViews() {
+  loadMeta();
+  if (q('#v-list').classList.contains('active')) loadList();
+  if (q('#v-lists').classList.contains('active')) loadLists();
+}
+
+// ---------- tilføj ----------
+async function handleAddBarcode(code) {
+  pendingBarcode = code;
+  q('#add-barcode').textContent = `Stregkode: ${code} – slår op…`;
+  try {
+    const r = await api('/api/barcode/' + code);
+    if (r.owned.length) {
+      q('#add-barcode').innerHTML = `⚠️ Du har allerede denne udgave: <b>${esc(r.owned[0].title)}</b> (${esc(r.owned[0].format)})`;
+    } else {
+      q('#add-barcode').textContent = r.title ? `Stregkode ${code} → “${r.title}”` : `Stregkode ${code} – titel ukendt, søg den herover`;
+    }
+    if (r.title) { q('#add-q').value = r.title; tmdbSearch(); } else q('#add-q').focus();
+  } catch (e) { q('#add-barcode').textContent = 'Fejl: ' + e.message; }
+}
+async function tmdbSearch() {
+  const v = q('#add-q').value.trim(); if (!v) return;
+  const box = q('#add-results');
+  if (!META.tmdb) { box.innerHTML = '<div class="empty">TMDB-nøgle mangler – brug “Tilføj manuelt”</div>'; return; }
+  box.innerHTML = '<div class="spinner">Søger…</div>';
+  try {
+    const res = await api('/api/tmdb/search?q=' + encodeURIComponent(v));
+    box.innerHTML = res.length ? res.map((m, i) => `<div class="film" data-i="${i}">
+        ${m.poster ? `<img src="${esc(m.poster)}" alt="">` : '<div class="noimg"></div>'}
+        <div><div class="t">${esc(m.title)} ${m.year ? `<span class="s">(${m.year})</span>` : ''}</div>
+        ${m.original_title !== m.title ? `<div class="s">${esc(m.original_title)}</div>` : ''}</div></div>`).join('')
+      : '<div class="empty">Intet fundet – prøv den engelske titel</div>';
+    box.querySelectorAll('.film').forEach(el => el.onclick = async () => {
+      el.style.opacity = .5;
+      const full = await api('/api/tmdb/movie/' + res[el.dataset.i].tmdb_id);
+      openEditor({...full, barcode: pendingBarcode});
+    });
+  } catch (e) { box.innerHTML = `<div class="empty">Fejl: ${esc(e.message)}</div>`; }
+}
+
+function openEditor(f) {
+  const isNew = !f.id;
+  const fmt = f.id ? (f.format || '') : (localStorage.getItem('lastFormat') || 'Blu-ray');
+  const st = f.status || (isNew ? addStatus : 'owned');
+  q('#dlg-body').innerHTML = `
+    <h2 style="margin-top:0">${isNew ? 'Tilføj film' : 'Rediger'}</h2>
+    ${f.poster ? `<img src="${esc(f.poster)}" style="width:90px;border-radius:8px" alt="">` : ''}
+    <label>Titel</label><input id="e-title" value="${esc(f.title)}">
+    <div class="row"><div><label>År</label><input id="e-year" inputmode="numeric" value="${esc(f.year)}"></div>
+      <div></div></div>
+    <label>Format (vælg flere ved kombipakker)</label>
+    <div id="e-format" style="display:flex;flex-wrap:wrap;gap:6px">${META.formats.map(x =>
+      `<label class="chip"><input type="checkbox" value="${x}" ${fmtList(fmt).includes(x) ? 'checked' : ''}> ${x}</label>`).join('')}</div>
+    <label>Liste</label><select id="e-status" onchange="toggleStatusFields()">
+      <option value="owned" ${st === 'owned' ? 'selected' : ''}>🎞️ I samlingen</option>
+      <option value="ordered" ${st === 'ordered' ? 'selected' : ''}>📦 Bestilt</option>
+      <option value="wish" ${st === 'wish' ? 'selected' : ''}>⭐ Ønskeliste</option></select>
+    <div id="e-ordered">
+      <div class="row"><div><label>Leverandør</label><input id="e-supplier" autocomplete="off" value="${esc(f.supplier)}"></div>
+        <div><label>Forventet levering</label><input id="e-expected" type="date" value="${esc(f.expected)}"></div></div>
+    </div>
+    <div id="e-wish"><label>Prioritet</label><select id="e-priority">
+      ${[1,2,3].map(n => `<option value="${n}" ${(f.priority || 2) == n ? 'selected' : ''}>${PRIO[n]}</option>`).join('')}</select></div>
+    <div id="e-pricebox"><label id="e-pricelabel">Pris (kr)</label><input id="e-price" inputmode="decimal" value="${esc(f.price)}"></div>
+    <label>Stregkode</label><input id="e-barcode" inputmode="numeric" value="${esc(f.barcode)}">
+    <label>Instruktør</label><input id="e-director" value="${esc(f.director)}">
+    <label>Genrer</label><input id="e-genres" value="${esc(f.genres)}">
+    <label>Udgiver / label</label><input id="e-label" autocomplete="off" value="${esc(f.label)}" placeholder="Tryk og vælg, eller skriv fx “arr”">
+    <label>Placering</label><input id="e-location" autocomplete="off" value="${esc(f.location)}" placeholder="f.eks. Reol 2 · Hylde 3">
+    <label>Noter (udgave, steelbook…)</label><textarea id="e-notes">${esc(f.notes)}</textarea>
+    <label><input type="checkbox" id="e-seen" style="width:auto" ${f.seen ? 'checked' : ''}> Har set den</label>
+    <div class="row" style="margin-top:14px">
+      <button class="primary" id="e-save">Gem</button>
+      <button onclick="q('#dlg').close()">Annuller</button>
+    </div>`;
+  q('#e-save').onclick = async () => {
+    const data = {...f,
+      title: q('#e-title').value.trim(), year: parseInt(q('#e-year').value) || null,
+      format: [...document.querySelectorAll('#e-format input:checked')].map(i => i.value).join(', ') || null, barcode: q('#e-barcode').value.trim(),
+      director: q('#e-director').value.trim(), genres: q('#e-genres').value.trim(),
+      notes: q('#e-notes').value.trim(), location: q('#e-location').value.trim() || null, label: q('#e-label').value.trim() || null, seen: q('#e-seen').checked ? 1 : 0,
+      status: q('#e-status').value, supplier: q('#e-supplier').value.trim() || null,
+      expected: q('#e-expected').value || null, priority: parseInt(q('#e-priority').value) || null,
+      price: parseFloat(q('#e-price').value.replace(',', '.')) || null};
+    if (data.supplier) {
+      const sup = new Set(JSON.parse(localStorage.getItem('suppliers') || '[]')); sup.add(data.supplier);
+      localStorage.setItem('suppliers', JSON.stringify([...sup]));
+    }
+    if (!data.title) { toast('Titel mangler'); return; }
+    if (data.format) localStorage.setItem('lastFormat', data.format);
+    try {
+      if (isNew) {
+        await api('/api/films', {method: 'POST', body: JSON.stringify(data)});
+        toast('Gemt ✓'); pendingBarcode = ''; q('#add-barcode').textContent = '';
+        q('#add-results').innerHTML = ''; q('#add-q').value = '';
+      } else {
+        await api('/api/films/' + f.id, {method: 'PUT', body: JSON.stringify(data)}); toast('Opdateret ✓');
+      }
+      q('#dlg').close(); refreshViews();
+    } catch (e) { toast('Fejl: ' + e.message); }
+  };
+  toggleStatusFields();
+  attachSuggest(q('#e-label'), labelOptions);
+  attachSuggest(q('#e-location'), () => LOCS.map(l => ({value: l})));
+  attachSuggest(q('#e-supplier'), () => JSON.parse(localStorage.getItem('suppliers') || '[]').map(x => ({value: x})));
+  q('#dlg').showModal();
+}
+function toggleStatusFields() {
+  const s = q('#e-status').value;
+  q('#e-ordered').style.display = s === 'ordered' ? '' : 'none';
+  q('#e-wish').style.display = s === 'wish' ? '' : 'none';
+  q('#e-pricebox').style.display = s === 'owned' ? 'none' : '';
+  q('#e-pricelabel').textContent = s === 'wish' ? 'Maks pris (kr)' : 'Pris (kr)';
+  q('#e-seen').closest('label').style.display = s === 'owned' ? '' : 'none';
+}
+
+// ---------- indstillinger / import ----------
+let importTimer;
+async function openSettings() {
+  q('#dlg-body').innerHTML = `<h2 style="margin-top:0">⚙️ Indstillinger</h2>
+    <h3>Import fra My Movies</h3><div id="imp">Henter status…</div>
+    <button class="primary" style="width:100%" onclick="openValue()">📊 Samlingens værdi</button>
+    <h3>📡 Ugentlig opdatering</h3><div id="worker-set" class="muted">Henter…</div>
+    <h3>✨ AI til humør-søgning</h3><div id="ai-set" class="muted"></div>
+    <h3>🔔 Notifikationer (ntfy)</h3><div id="ntfy-set" class="muted"></div>
+    <h3>🏷 Udgivere</h3><div id="logo-set" class="muted"></div>
+    <h3>🛒 Salgsside på hjemmesiden</h3><button style="width:100%" onclick="openShopSettings()">Åbn indstillinger for salgssiden</button>
+    <h3>eBay-priser</h3><div id="ebay-set" class="muted">Henter…</div>
+    <h3>Eksport</h3><a class="btnlink" style="background:var(--card);color:var(--text);border:1px solid var(--line)"
+      href="/api/export.csv">⬇️ Hent samlingen som CSV (Excel)</a>
+    <button style="width:100%;margin-top:14px" onclick="q('#dlg').close()">Luk</button>`;
+  q('#dlg').showModal();
+  q('#dlg').addEventListener('close', () => clearTimeout(importTimer), {once: true});
+  pollImport();
+  api('/api/settings').then(st => {
+    const w = st.worker || {};
+    q('#worker-set').innerHTML = `<p>Én gang om ugen – mandag mellem kl. 9 og 15 – henter NAS'en brugtpriser og tjekker for nye 4K-udgaver, 250 film ad gangen. Er NAS'en slukket om mandagen, sker det næste dag den er tændt i det tidsrum.</p>
+      <p>${w.last ? `Sidst: ${new Date(w.last).toLocaleString('da-DK')} · ${w.prices || 0} priser · ${w.radar || 0} radar-tjek${w.error ? ' · ⚠️ ' + esc(w.error) : ''}` : 'Ikke kørt endnu.'}</p>
+      <button style="width:100%" onclick="api('/api/worker/run',{method:'POST'}).then(()=>toast('Kører i baggrunden – tjek igen om et par minutter'))">▶︎ Kør nu</button>`;
+    q('#ai-set').innerHTML = `<p>${st.anthropic ? '✅ AI-nøgle er gemt.' : 'Opret en API-nøgle på console.anthropic.com og indsæt den her. Hver søgning koster få øre.'}</p>
+      <input id="ai-key" placeholder="sk-ant-…" type="password"><button style="width:100%;margin-top:6px" onclick="saveSet({anthropic_key: q('#ai-key').value})">Gem nøgle</button>`;
+    q('#ntfy-set').innerHTML = `<p>Installer den gratis app <b>ntfy</b> på telefonen, abonnér på et hemmeligt emne-navn og skriv det samme navn her. Så får du besked, når radaren finder noget.</p>
+      <input id="ntfy-t" value="${esc(st.ntfy_topic || '')}" placeholder="f.eks. mine-film-7x9k">
+      <button style="width:100%;margin-top:6px" onclick="saveSet({ntfy_topic: q('#ntfy-t').value, ntfy_test: true})">Gem og send test</button>`;
+  });
+  renderLogoSet();
+  api('/api/ebay/status').then(st => {
+    q('#ebay-set').innerHTML = `${st.configured ? '<p>✅ eBay er sat op.</p>' : '<p>Opret en gratis udviklerkonto på developer.ebay.com, lav et “Production keyset” og indsæt App ID og Cert ID her.</p>'}
+      <input id="eb-id" placeholder="App ID (Client ID)"><input id="eb-sec" placeholder="Cert ID (Client Secret)" style="margin-top:6px">
+      <button style="width:100%;margin-top:6px" onclick="saveEbay()">${st.configured ? 'Skift nøgler' : 'Gem og test'}</button>`;
+  });
+}
+async function saveSet(body) {
+  try { await api('/api/settings', {method: 'POST', body: JSON.stringify(body)}); toast('Gemt ✓'); openSettings(); }
+  catch (e) { toast(e.message); }
+}
+async function openValue() {
+  q('#dlg-body').innerHTML = '<div class="spinner">Regner…</div>'; q('#dlg').showModal();
+  const v = await api('/api/value');
+  const fm = Object.entries(v.by_format).sort((a, b) => b[1].sum - a[1].sum);
+  q('#dlg-body').innerHTML = `<h2 style="margin-top:0">📊 Samlingens værdi</h2>
+    <div class="verdict ok" style="margin-top:0">${kr(v.total)}<small>${v.n} film · ${v.ebay} med eBay-pris, resten anslået med prisreglen</small></div>
+    <table style="width:100%;margin-top:12px;border-collapse:collapse">${fm.map(([k, b]) =>
+      `<tr><td>${esc(k)}</td><td class="muted">${b.n} stk.</td><td style="text-align:right"><b>${kr(b.sum)}</b></td></tr>`).join('')}</table>
+    <h3>Mest værdifulde</h3>
+    ${v.top.map(e => `<div class="row" style="padding:4px 0;border-bottom:1px solid var(--line)"><div>${esc(e.title)}<div class="s muted">${esc(e.format || '')}${e.label ? ' · ' + esc(e.label) : ''}</div></div>
+      <div class="shrink" style="text-align:right"><b>${kr(e.value)}</b><div class="s muted">${e.source}</div></div></div>`).join('')}
+    <p class="muted">Værdien er et skøn til fx forsikringen. Den bliver mere præcis, efterhånden som den ugentlige opdatering henter eBay-priser.</p>
+    <a class="btnlink" style="background:var(--card);color:var(--text);border:1px solid var(--line)" href="/api/value.csv">⬇️ Hent værdiopgørelse (Excel/CSV)</a>
+    <button style="width:100%;margin-top:10px" onclick="q('#dlg').close()">Luk</button>`;
+}
+function renderLogoSet() {
+  const el = q('#logo-set'); if (!el) return;
+  const sp = (META.labels || []).filter(l => l.special), other = (META.labels || []).filter(l => !l.special);
+  const row = l => { const lg = labelLogo(l.name); return `<div class="lbl-row" data-name="${esc(l.name)}" style="padding:8px 0;border-bottom:1px solid var(--line)">
+      <div class="row">
+        <div>${lg ? `<span class="lbl-logo"><img src="${esc(lg)}" alt=""></span>` : ''}<span style="color:var(--text)">${esc(l.name)}</span> <span class="s">(${l.n})</span></div>
+        <button class="shrink" style="padding:6px 9px" data-act="star" title="Specialudgiver">${l.special ? '⭐' : '☆'}</button>
+        <button class="shrink" style="padding:6px 9px" data-act="ren" title="Omdøb / sammenlæg">✏️</button>
+        <button class="shrink" style="padding:6px 9px" data-act="up" title="Logo">🖼</button>
+        ${lg ? '<button class="shrink" style="padding:6px 9px" data-act="dellogo" title="Fjern logo">✕</button>' : ''}
+      </div><div class="ren-box"></div></div>`; };
+  el.innerHTML = `<p>⭐ = specialudgiver (vises med guldmærke, filter og højere prisforslag). ✏️ omdøber udgiveren på alle film – skriv navnet på en eksisterende udgiver for at slå dem sammen. 🖼 uploader et logo (PNG/JPG/WebP), som kun bruges i din egen app.</p>
+    <div class="row"><input id="lbl-new" placeholder="Ny specialudgiver, f.eks. Indicator"><button class="shrink" id="lbl-add">Tilføj</button></div>
+    <input type="file" id="logo-file" accept="image/png,image/jpeg,image/webp" hidden>
+    <label>Specialudgivere (${sp.length})</label>${sp.map(row).join('')}
+    <details style="margin-top:10px"><summary>Andre udgivere (${other.length})</summary>${other.map(row).join('')}</details>`;
+  const reload = async (m) => { if (m) { META = {...META, ...m}; } else await loadMeta(); renderLogoSet(); refreshViews(); };
+  q('#lbl-add').onclick = async () => {
+    const name = q('#lbl-new').value.trim(); if (!name) return;
+    reload(await api('/api/labels/special', {method: 'POST', body: JSON.stringify({name, special: true})})); toast(`${name} tilføjet ⭐`);
+  };
+  let target = '';
+  el.querySelectorAll('.lbl-row').forEach(r => {
+    const name = r.dataset.name, l = META.labels.find(x => x.name === name);
+    r.querySelector('[data-act=star]').onclick = async () =>
+      reload(await api('/api/labels/special', {method: 'POST', body: JSON.stringify({name, special: !l.special})}));
+    r.querySelector('[data-act=up]').onclick = () => { target = name; q('#logo-file').value = ''; q('#logo-file').click(); };
+    const dl = r.querySelector('[data-act=dellogo]');
+    if (dl) dl.onclick = async () => { if (!await askConfirm(`Fjern logoet for ${name}?`, 'Fjern')) return; const d = await api('/api/labels/logo?name=' + encodeURIComponent(name), {method: 'DELETE'}); META.label_logos = d.logos; renderLogoSet(); refreshViews(); };
+    r.querySelector('[data-act=ren]').onclick = () => {
+      const box = r.querySelector('.ren-box');
+      box.innerHTML = `<div class="row" style="margin-top:6px"><input value="${esc(name)}" list="lbl-all">
+        <button class="shrink primary">Gem</button></div>
+        <datalist id="lbl-all">${META.labels.map(x => `<option value="${esc(x.name)}">`).join('')}</datalist>`;
+      const inp = box.querySelector('input'); inp.focus(); inp.select();
+      box.querySelector('button').onclick = async () => {
+        const nw = inp.value.trim(); if (!nw || nw === name) { box.innerHTML = ''; return; }
+        const merge = META.labels.some(x => x.name === nw);
+        if (merge && !await askConfirm(`Slå “${name}” sammen med “${nw}”? Alle film flyttes til “${nw}”.`, 'Slå sammen')) return;
+        const m = await api('/api/labels/rename', {method: 'POST', body: JSON.stringify({old: name, new: nw})});
+        toast(`${m.renamed} film ${merge ? 'slået sammen under' : 'omdøbt til'} ${nw}`); reload(m);
+      };
+    };
+  });
+  q('#logo-file').onchange = async e => {
+    const file = e.target.files[0]; if (!file) return;
+    try {
+      const r = await fetch('/api/labels/logo?name=' + encodeURIComponent(target), {method: 'POST', headers: {'Content-Type': file.type}, body: file});
+      const d = await r.json(); if (!r.ok) throw new Error(d.error || r.statusText);
+      META.label_logos = d.logos; toast(`Logo for ${target} gemt ✓`); renderLogoSet(); refreshViews();
+    } catch (err) { toast('Fejl: ' + err.message); }
+  };
+}
+async function saveEbay() {
+  try { await api('/api/ebay/config', {method: 'POST', body: JSON.stringify({client_id: q('#eb-id').value, client_secret: q('#eb-sec').value})});
+        toast('eBay er sat op ✓'); openSettings(); }
+  catch (e) { toast(e.message); }
+}
+async function pollImport() {
+  const st = await api('/api/import/status');
+  const box = q('#imp'); if (!box) return;
+  if (st.running || st.finished) {
+    const pct = st.total ? Math.round(st.done / st.total * 100) : 0;
+    box.innerHTML = `<div style="background:var(--card);border-radius:99px;height:12px;overflow:hidden">
+        <div style="background:var(--accent);height:100%;width:${pct}%"></div></div>
+      <p class="muted">${st.done} af ${st.total} · ${st.matched} fundet på TMDB · ${st.unmatched.length} uden match · ${st.skipped} fandtes allerede</p>
+      ${st.error ? `<p class="muted">⚠️ ${esc(st.error)}</p>` : ''}
+      ${st.finished ? `<p><b>✅ Importen er færdig.</b> Film uden match kan findes i Samling → “Mangler info”, og alle importerede film mangler format (“Mangler format”).</p>
+        ${st.unmatched.length ? `<details><summary>Vis film uden match (${st.unmatched.length})</summary><p class="muted">${st.unmatched.map(esc).join('<br>')}</p></details>` : ''}` : '<p class="muted">Du kan godt lukke vinduet – importen fortsætter på NAS\'en.</p>'}`;
+    if (st.finished) loadMeta();
+    if (st.running) importTimer = setTimeout(pollImport, 2000);
+  } else if (st.file_found) {
+    box.innerHTML = `<p>Klar til at importere <b>${st.file_count} film</b> fra My Movies. Stregkoder, år og genrer kommer med, og cover, instruktør, skuespillere, beskrivelse og IMDb-link hentes fra TMDB. Det tager ca. 5–10 minutter.</p>
+      ${st.tmdb ? '' : '<p>⚠️ TMDB-nøglen mangler – filmene importeres uden covers og detaljer.</p>'}
+      <button class="primary" style="width:100%" onclick="startImport()">📥 Start import</button>`;
+  } else {
+    box.innerHTML = '<p class="muted">Ingen importfil fundet (data/mymovies_import.csv).</p>';
+  }
+}
+async function startImport() {
+  try { await api('/api/import/start', {method: 'POST'}); pollImport(); }
+  catch (e) { toast('Fejl: ' + e.message); }
+}
+
+// ---------- humør ----------
+async function askMood() {
+  const text = q('#mood-q').value.trim(); if (!text) { toast('Skriv hvad du er i humør til'); return; }
+  const box = q('#mood-res'); box.innerHTML = '<div class="spinner">✨ Kigger din samling igennem…</div>';
+  try {
+    const r = await api('/api/mood', {method: 'POST', body: JSON.stringify({text})});
+    box.innerHTML = r.picks.map(p => filmRow(p.film).replace(/<\/div><\/div>$/,
+      `<div class="s" style="margin-top:6px;color:var(--text)">${p.pick && p.pick !== p.film.title ? `<b>${esc(p.pick)}</b> – ` : ''}${esc(p.why)}</div></div></div>`)).join('')
+      || '<div class="empty">Ingen forslag – prøv at formulere det anderledes</div>';
+    bindRows(box, r.picks.map(p => p.film));
+  } catch (e) {
+    box.innerHTML = `<div class="muted">${e.message === 'not_configured' ? 'Indtast en Anthropic API-nøgle under ⚙️ for at bruge humør-søgningen.' : esc(e.message)}</div>`;
+  }
+}
+
+// ---------- forslag mens man skriver (udgiver, placering, leverandør) ----------
+function labelOptions() {
+  const sp = new Set(META.special_labels || []);
+  const counts = Object.fromEntries((META.labels || []).map(l => [l.name, l.n]));
+  const names = [...new Set([...(META.special_labels || []), ...(META.labels || []).map(l => l.name)])];
+  return names.map(n => ({value: n, star: sp.has(n), n: counts[n] || 0}))
+    .sort((a, b) => (b.star - a.star) || (b.n - a.n) || a.value.localeCompare(b.value));
+}
+function attachSuggest(input, getOptions, max = 8) {
+  if (!input) return;
+  const box = document.createElement('div');
+  box.className = 'suggest';
+  input.after(box);
+  const norm = t => (t || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
+  const render = () => {
+    const term = norm(input.value.trim());
+    let opts = getOptions();
+    if (term) {
+      opts = opts.filter(o => norm(o.value).includes(term))
+        .sort((a, b) => (norm(b.value).startsWith(term) - norm(a.value).startsWith(term)));
+      if (opts.length === 1 && norm(opts[0].value) === term) opts = [];
+    }
+    opts = opts.slice(0, max);
+    box.innerHTML = opts.map((o, i) => `<button type="button" class="chip${o.star ? ' star' : ''}" data-i="${i}">${o.star ? '⭐ ' : ''}${esc(o.value)}${o.n ? ` <span class="s">${o.n}</span>` : ''}</button>`).join('')
+      + (input.value ? '<button type="button" class="chip clear" data-clear="1">✕ Ryd</button>' : '');
+    box.style.display = opts.length || input.value ? 'flex' : 'none';
+    box.querySelectorAll('[data-i]').forEach(b => b.onpointerdown = e => {
+      e.preventDefault(); input.value = opts[+b.dataset.i].value; box.style.display = 'none';
+    });
+    const c = box.querySelector('[data-clear]');
+    if (c) c.onpointerdown = e => { e.preventDefault(); input.value = ''; render(); input.focus(); };
+  };
+  input.addEventListener('focus', () => { render(); setTimeout(() => input.scrollIntoView({block: 'center', behavior: 'smooth'}), 300); });
+  input.addEventListener('input', render);
+  input.addEventListener('blur', () => setTimeout(() => { box.style.display = 'none'; }, 150));
+}
+
+// ---------- vælg film ----------
+async function pick() {
+  const p = new URLSearchParams({seen: q('#p-seen').value, maxtime: q('#p-time').value,
+    genre: q('#p-genre').value, format: q('#p-format').value});
+  const f = await api('/api/random?' + p);
+  const box = q('#pick-result');
+  if (!f) { box.innerHTML = '<div class="empty">Ingen film matcher – løsn filtrene</div>'; return; }
+  box.innerHTML = `${f.poster ? `<img src="${esc(f.poster)}" alt="">` : ''}
+    <h2 style="margin:4px 0">${esc(f.title)}</h2>
+    <div class="muted">${[f.year, f.runtime ? f.runtime + ' min' : '', f.format].filter(Boolean).join(' · ')}</div>
+    <p class="muted">${esc(f.genres || '')}</p>
+    <div class="row"><button onclick="pick()">🎲 En anden</button>
+    <button class="primary" id="pick-open">Detaljer</button></div>`;
+  q('#pick-open').onclick = () => openDetail(f);
+}
+
+q('#dlg').addEventListener('click', e => { if (e.target === q('#dlg')) q('#dlg').close(); });
+loadMeta().catch(e => toast('Kan ikke nå serveren: ' + e.message));
+</script>
+</body>
+</html>

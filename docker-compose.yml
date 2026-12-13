@@ -1,0 +1,16 @@
+services:
+  filmdatabase:
+    build: .
+    container_name: filmdatabase
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8090:8080"  # kun inde på NAS'en - adgang udefra via Tailscale (tailscale serve --bg 8090)
+    volumes:
+      - ./data:/data           # databasen (film.db) ligger her - tag backup af mappen
+      - ./app.py:/app/app.py   # koden læses direkte herfra, så opdateringer slår igennem uden ombygning
+      - ./static:/app/static
+    environment:
+      - TMDB_API_KEY=${TMDB_API_KEY}
+      - TMDB_LANGUAGE=da-DK
+      - APP_PASSWORD=${APP_PASSWORD:-}
+      - TZ=Europe/Copenhagen
